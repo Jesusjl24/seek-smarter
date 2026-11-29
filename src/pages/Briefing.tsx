@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { isGuest } from "@/lib/guest";
 
-const labels: Record<string, string> = { below_salary: "below salary", contract: "contract or temporary", industry: "excluded industry", weak_fit: "weak fit" };
+const labels: Record<string, string> = { below_salary: "below salary", contract: "contract or temporary", title: "excluded title", industry: "excluded industry", weak_fit: "weak fit" };
 
 function JobCard({ job, refresh }: { job: any; refresh: () => void }) {
   const [reason, setReason] = useState("");

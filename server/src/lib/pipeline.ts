@@ -110,7 +110,7 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
       error: scoutError,
     });
 
-    const gate = startTraceStep(db, trace.id, { stage: "gatekeeper", actorType: "script", actorName: "Salary, contract, industry, and duplicate checks", sortOrder: 2 });
+    const gate = startTraceStep(db, trace.id, { stage: "gatekeeper", actorType: "script", actorName: "Salary, contract, title, industry, and duplicate checks", sortOrder: 2 });
     let dropped = 0, kept = 0, duplicates = 0;
     for (const jobId of touched) {
       const candidate = db.prepare("SELECT * FROM jobs WHERE id=? AND user_id=?").get(jobId, userId) as any;
@@ -136,12 +136,12 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
         kept++;
         recordDecision(db, {
           traceId: trace.id, stepId: gate.id, jobId, seekJobId: candidate.seek_job_id, title: candidate.title, company: candidate.company,
-          stage: "gatekeeper", decision: "kept", reason: "Passed the salary floor, full-time, and industry checks.", evidence: candidate.salary_range ? [{ kind: "salary", text: String(candidate.salary_range) }] : [],
+          stage: "gatekeeper", decision: "kept", reason: "Passed the salary floor, full-time, title, and industry checks.", evidence: candidate.salary_range ? [{ kind: "salary", text: String(candidate.salary_range) }] : [],
         });
       }
     }
     finishTraceStep(db, gate.id, {
-      inputs_summary: `Checked ${touched.size} listing${touched.size === 1 ? "" : "s"} against your salary floor, full-time preference, industry exclusions, and duplicates.`,
+      inputs_summary: `Checked ${touched.size} listing${touched.size === 1 ? "" : "s"} against your salary floor, full-time preference, title and industry exclusions, and duplicates.`,
       outputs_summary: touched.size ? `${kept} passed the filters; ${dropped} ${dropped === 1 ? "was" : "were"} dropped.${duplicates ? ` ${duplicates} ${duplicates === 1 ? "was" : "were"} already in your library.` : ""}` : "There were no new listings to filter.",
       counts: { checked: touched.size, kept, dropped, duplicates },
     });
@@ -329,7 +329,7 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
   }
 }
 
-const reasonLabels: Record<string,string> = { below_salary: "below your salary floor", contract: "contract or temporary", industry: "excluded industry", weak_fit: "a weaker fit" };
+const reasonLabels: Record<string,string> = { below_salary: "below your salary floor", contract: "contract or temporary", title: "excluded title", industry: "excluded industry", weak_fit: "a weaker fit" };
 
 export function formatBriefingSummary(stats: { scanned: number; worth_your_time: number; filtered_out: number }, filteredCounts: Record<string, number>, reasons: string[]): string {
   const why = uniqueSanitizedReasons(reasons);

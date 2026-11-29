@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 19:05 AEDT — Claude
+The gatekeeper now drops listings whose title matches an excluded title, with a plain-language reason in the decision trail and briefing breakdown. Gap: G18 (done); G5 still needs the user's exclusion list.
+Proof: new `server/test/filters.test.ts` (3 tests); npm test: 111 passed; build OK.
+
 ## 2026-11-29 18:55 AEDT — Claude
 Isolated each user's scheduled run (G16) and gave scheduled, signed-in, and agent runs one shared per-user lock. Added scheduler tests for env `off`, settings `off`, invalid expressions, and a valid start (G12). Gap: G12, G16 (done).
 Proof: new `server/test/cron.test.ts` (6 tests); npm test: 108 passed; build OK.
