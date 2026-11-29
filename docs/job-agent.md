@@ -34,3 +34,13 @@ The response is `{ schema_version, matches, next_since }`. Poll again using `nex
 ## Restore an auto-hidden job
 
 Use **Restore** in Today's **Auto-hidden low-fit** section, or open **Not a Fit** and move the job back to **Inbox**. This clears `auto_hidden_at` and changes `triage_source` to `manual`.
+
+## Job sources and adding a new site
+
+Sources live per user in the `sources` table (migration 0009) and are managed in Career Profile → Sources (`GET`/`POST /api/sources`, `PATCH`/`DELETE /api/sources/:id`). Every account gets SEEK as a built-in source.
+
+- SEEK's switch stops searches (the pipeline records "SEEK is turned off in Sources") and hides SEEK jobs from Home (`jobs.source`).
+- SEEK's frequency (`daily`, `weekly`, `manual`) decides whether the scheduler runs that user's searches; the time itself is still the app-wide schedule.
+- Sites a user adds (Indeed, a careers page) are saved as `not_active`. They never fetch anything.
+
+To support a new site, write an adapter in `server/src/lib/sources/` that implements `SourceAdapter` (`types.ts`) and returns normalised `ScrapedJob`s, then register it in `BUILTIN_ADAPTERS` (`registry.ts`). Saved custom sites fall back to the not-active stub in `generic.ts`. A future generic adapter could learn a site's layout with Firecrawl plus AI extraction; respect each site's terms before scraping it.

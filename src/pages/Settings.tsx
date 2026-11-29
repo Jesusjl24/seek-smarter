@@ -15,6 +15,7 @@ import { apiGet, apiPut } from "@/lib/api/client";
 import { LearnedPreferencesPanel } from "@/components/preferences/LearnedPreferencesPanel";
 import { SavedSearchesPanel } from "@/components/search/SavedSearchesPanel";
 import { PersonalizationStudio } from "@/components/me/PersonalizationStudio";
+import { SourcesPanel } from "@/components/me/SourcesPanel";
 
 const Settings = () => {
   const [prefs, setPrefs] = useState<CandidatePreferences>(EMPTY_PREFERENCES);
@@ -126,6 +127,7 @@ const Settings = () => {
         saving={saving}
       />
       {!isGuest() && <SavedSearchesPanel />}
+      {!isGuest() && <SourcesPanel />}
       {!isGuest() && (
         <section className="space-y-4 rounded-lg border p-4">
           <div>

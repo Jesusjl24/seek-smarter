@@ -49,6 +49,12 @@ import { clientIpFrom, LoginLimiter } from "./lib/loginLimiter.js";
 import { getUserSettings, saveUserSettings } from "./lib/userSettings.js";
 import { buildHome } from "./lib/home.js";
 import {
+  addCustomSource,
+  deleteSource,
+  listSources,
+  updateSource,
+} from "./lib/sources/store.js";
+import {
   addDays,
   addEvent,
   DEFAULT_FOLLOW_UP_DAYS,
@@ -223,12 +229,9 @@ export function createApp({
       return c.json({ error: "Signup is disabled" }, 403);
     const user = { id: uuid(), email };
     try {
-      db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run(
-        user.id,
-        email,
-        await hashPassword(password),
-        now(),
-      );
+      db.prepare(
+        "INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)",
+      ).run(user.id, email, await hashPassword(password), now());
       ensureAccountDefaults(db, user.id);
       db.prepare(
         "INSERT OR IGNORE INTO agent_token_bindings(token_hash,user_id,created_at) VALUES(?,?,?)",
@@ -1028,6 +1031,34 @@ export function createApp({
       "UPDATE jobs SET pipeline_status='inbox',triage_source='manual',auto_hidden_at=NULL,filter_reason=NULL,updated_at=? WHERE id=? AND user_id=?",
     ).run(now(), c.req.param("id"), u);
     return c.json({ ok: true });
+  });
+  app.get("/api/sources", (c) => c.json(listSources(db, c.get("user").id)));
+  app.post("/api/sources", async (c) => {
+    const result = addCustomSource(
+      db,
+      c.get("user").id,
+      (await c.req.json().catch(() => ({}))) as Record<string, unknown>,
+    );
+    return result.ok
+      ? c.json(result.source, 201)
+      : c.json({ error: result.error }, result.status as 400 | 409);
+  });
+  app.patch("/api/sources/:id", async (c) => {
+    const result = updateSource(
+      db,
+      c.get("user").id,
+      c.req.param("id"),
+      (await c.req.json().catch(() => ({}))) as Record<string, unknown>,
+    );
+    return result.ok
+      ? c.json(result.source)
+      : c.json({ error: result.error }, result.status as 400 | 404);
+  });
+  app.delete("/api/sources/:id", (c) => {
+    const result = deleteSource(db, c.get("user").id, c.req.param("id"));
+    return result.ok
+      ? c.json({ ok: true })
+      : c.json({ error: result.error }, result.status as 400 | 404);
   });
   app.get("/api/home", (c) => c.json(buildHome(db, config, c.get("user").id)));
   app.get("/api/user-settings", (c) =>

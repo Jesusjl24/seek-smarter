@@ -5,6 +5,7 @@ import { seekUrl } from "./jobUrl.js";
 import { dislikedJobIds } from "./preferences.js";
 import { ACTIVE_STAGES, followUpsDue, localDate } from "./applications.js";
 import { getUserSettings } from "./userSettings.js";
+import { enabledSourceKeys } from "./sources/store.js";
 
 /** A new visit starts a new check-in only after this gap, so reloads keep the same "since" baseline. */
 export const CHECK_IN_GAP_MS = 30 * 60 * 1000;
@@ -67,15 +68,19 @@ export function buildHome(
   const rows = db
     .prepare(
       `SELECT j.id,j.title,j.company,j.location,j.salary_range,j.work_type,j.work_arrangement,j.date_posted,j.date_scraped,
-              j.job_url,j.seek_job_id,j.pipeline_status,
+              j.job_url,j.seek_job_id,j.pipeline_status,j.source,
               m.grade,m.match_score,m.why_apply,m.risks,m.criteria_json,m.scored_at
        FROM jobs j LEFT JOIN job_matches m ON m.job_id=j.id AND m.user_id=j.user_id
        WHERE j.user_id=? AND j.pipeline_status IN ('inbox','shortlist')
        ORDER BY j.date_scraped DESC LIMIT 300`,
     )
     .all(userId) as Array<Record<string, unknown> & { id: string }>;
+  const enabled = new Set(enabledSourceKeys(db, userId));
+  const pausedSourceJobs = rows.filter(
+    (r) => !enabled.has(String(r.source)),
+  ).length;
   const matches = rows
-    .filter((r) => !hidden.has(r.id))
+    .filter((r) => !hidden.has(r.id) && enabled.has(String(r.source)))
     .map((r) => {
       const decoded = decodeRow(r) as Record<string, unknown> & {
         id: string;
@@ -148,6 +153,7 @@ export function buildHome(
       policy_review: prefs?.policy_review ?? 75,
     },
     radar: getUserSettings(db, userId).radar,
+    paused_source_jobs: pausedSourceJobs,
     matches,
   };
 }

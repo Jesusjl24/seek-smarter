@@ -16,6 +16,7 @@ import { finishRunTrace, finishTraceStep, loadLatestTrace, recordDecision, start
 import { dislikedJobIds, runLearner } from "./preferences.js";
 import { seekUrl } from "./jobUrl.js";
 import { getUserSettings, toneInstruction } from "./userSettings.js";
+import { getSource } from "./sources/store.js";
 
 const sydneyDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
@@ -38,7 +39,10 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
   void _force;
   ensureAccountDefaults(db, userId);
   const prefs = decodeRow(db.prepare("SELECT * FROM candidate_preferences WHERE user_id=?").get(userId)) as any;
-  const profiles = db.prepare("SELECT * FROM search_profiles WHERE user_id=? AND active=1").all(userId) as any[];
+  // Sources: SEEK is the only working adapter today. If the user turned it off, no searches run.
+  const seekSource = getSource(db, userId, "seek");
+  const seekOff = !!seekSource && !seekSource.enabled;
+  const profiles = seekOff ? [] : (db.prepare("SELECT * FROM search_profiles WHERE user_id=? AND active=1").all(userId) as any[]);
   const resume = db.prepare("SELECT * FROM resume_profile WHERE user_id=?").get(userId) as any;
   const trace = startRunTrace(db, userId);
   const results: any[] = [];
@@ -52,7 +56,7 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
     const scout = startTraceStep(db, trace.id, { stage: "scout", actorType: "script", actorName: "SEEK search via Firecrawl", sortOrder: 1 });
     const scoutInputs = profiles.length
       ? `Ran ${profiles.length} saved search${profiles.length === 1 ? "" : "es"}: ${profiles.map((p) => p.name).join(", ")}.`
-      : "No active saved searches to run.";
+      : seekOff ? "SEEK is turned off in Sources, so no searches ran." : "No active saved searches to run.";
     let scoutError: string | null = null;
 
     for (const p of profiles) {
@@ -95,7 +99,7 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
       }
     }
     if (!profiles.length) {
-      results.push({ id: null, status: "completed", name: null, jobs_found: 0, jobs_new: 0, jobs_scored: 0, skipped: ["No active saved searches to run"] });
+      results.push({ id: null, status: "completed", name: null, jobs_found: 0, jobs_new: 0, jobs_scored: 0, skipped: [seekOff ? "SEEK is turned off in Sources" : "No active saved searches to run"] });
     }
 
     const foundTotal = results.reduce((n, r) => n + (r.jobs_found || 0), 0);

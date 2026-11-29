@@ -33,3 +33,9 @@ One entry per V2 phase (also logged in `docs/AGENT_LOG.md`). Plan: `docs/proposa
 - Note: SEEK's relative dates ("3d ago") are parsed for the Radar's freshness filter. Grok's Job Library crash fix is still unpushed and was not redone.
 - Checks: npm test 177 passed; npm run build OK; eslint on touched files 0 errors.
 - Next: Phase 3, Sources adapter layer (G21).
+
+### Phase 3: Sources (2026-11-29 23:03 AEDT), done
+- Done: `server/src/lib/sources/` (types, registry, SEEK adapter, not-active stub, store), migration 0009 (`sources`, `jobs.source`), `/api/sources`, Sources panel in Career Profile; pipeline, scheduler, and Home follow each user's source settings. How to add a site: `docs/job-agent.md`.
+- Not done by design: scraping new sites. Saved sites stay "not active".
+- Checks: npm test 186 passed; npm run build OK; eslint on touched files 0 errors.
+- Next: Phase 4, Insights (G22).

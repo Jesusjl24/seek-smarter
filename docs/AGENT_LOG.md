@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 23:03 AEDT — Claude
+V2 phase 3 (G21): source adapter registry with SEEK wrapping the existing scraper (unchanged), a not-active stub for user-added sites, per-user sources (migration 0009), `/api/sources` routes, Sources panel, pipeline skip when SEEK is off, Home hiding paused-source jobs, and per-user frequency in scheduled runs. Gap: G21 (done). Next: phase 4 (G22).
+Proof: new tests `server/test/sources.test.ts`, `src/test/sources-panel.test.tsx`; npm test: 186 passed; build OK; eslint on touched files: 0 errors.
+
 ## 2026-11-29 22:59 AEDT — Claude
 V2 phase 2 (G20): Home at `/` with greeting, since-last-check-in pulse, score-ring match cards, and the live Radar (weights re-rank from stored criteria). `GET /api/home`, migration 0008 (check-ins). Fixed a regression the migration exposed: signup inserted users by column position, which would have failed once `users` gained columns; inserts now name columns. Checked in a local production build with seeded data (desktop, 390px mobile, two themes). Gap: G20 (done). Next: phase 3 (G21).
 Proof: new tests `src/test/radar.test.ts`, `src/test/home.test.tsx`, `server/test/home.test.ts`; npm test: 177 passed; build OK; eslint on touched files: 0 errors, 0 warnings.

@@ -3,6 +3,7 @@ import type { ScheduledTask } from "node-cron";
 import type Database from "better-sqlite3";
 import type { Config } from "./config.js";
 import { RunInProgressError, runExclusive } from "./lib/agentRun.js";
+import { shouldRunScheduled } from "./lib/sources/store.js";
 
 let currentTask: ScheduledTask | null = null;
 
@@ -48,6 +49,11 @@ export async function runScheduledForAllUsers(
     .all() as Array<{ id: string }>;
   const outcome = { completed: 0, skipped: 0, failed: 0 };
   for (const user of users) {
+    const due = shouldRunScheduled(db, user.id);
+    if (!due.run) {
+      outcome.skipped++;
+      continue;
+    }
     try {
       await run(db, config, user.id, false);
       outcome.completed++;
@@ -83,7 +89,7 @@ export function startCron(db: Database.Database, config: Config) {
       console.log("[pipeline] scheduled run started");
       const outcome = await runScheduledForAllUsers(db, config);
       console.log(
-        `[pipeline] scheduled run finished: ${outcome.completed} completed, ${outcome.skipped} skipped (already running), ${outcome.failed} failed`,
+        `[pipeline] scheduled run finished: ${outcome.completed} completed, ${outcome.skipped} skipped (already running, or paused by the user's Sources settings), ${outcome.failed} failed`,
       );
     },
     { timezone: plan.timezone },

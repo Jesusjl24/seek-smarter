@@ -31,6 +31,8 @@ export interface HomeData {
   pulse: { new_roles: number; new_top_matches: number; new_good_matches: number; application_moves: number; follow_ups_due: number; active_applications: number };
   preferences: { salary_min: number | null; target_titles: string[]; work_arrangements: string[]; policy_strong: number; policy_review: number };
   radar: Record<string, unknown>;
+  /** Jobs hidden because their source is turned off in Sources. */
+  paused_source_jobs?: number;
   matches: HomeMatch[];
 }
 

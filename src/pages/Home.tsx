@@ -129,6 +129,13 @@ export default function Home() {
         </div>
       )}
 
+      {!!data.paused_source_jobs && (
+        <p className="rounded-2xl border bg-muted/40 p-3 text-sm text-muted-foreground" role="status">
+          {data.paused_source_jobs} role{data.paused_source_jobs === 1 ? " is" : "s are"} hidden because {data.paused_source_jobs === 1 ? "its source is" : "their source is"} paused.{" "}
+          <Link to="/settings" className="font-medium text-primary hover:underline">Manage sources</Link>
+        </p>
+      )}
+
       <SincePulse data={data} top={newTop} good={newGood} />
 
       <RadarBar radar={radar} onChange={onRadarChange} shown={result.visible.length} total={data.matches.length} hidden={result.hidden} saving={saving} />
