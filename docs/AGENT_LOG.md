@@ -19,6 +19,10 @@ Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
 ## 2026-11-29 18:15 AEDT — Grok Bot
+Contract, temp, and casual roles are excluded by default again: `wantsPermanentOnly` now treats a missing or empty work-type list as permanent only, and keeps contracts only when the user explicitly selects a contract, temp, or casual type. Updated `server/test/accounts.test.ts`, STATUS, and GAPS (merge status). Gap: G11 (follow-up).
+Proof: this commit (`fix: keep contract and temp roles excluded unless explicitly selected`); npm test: 131 passed; build OK.
+
+## 2026-11-29 18:15 AEDT — Grok Bot
 Reviewed Claude's branch `ccr-12a9546a-jhy1y6` before merging it to `main`. Corrected the times on Claude's ten entries to the real commit times (they were logged as 17:10–21:15 AEDT; the commits ran 17:34–17:56 AEDT) and added each entry's commit hash to its proof line. Gap: none.
 Proof: this commit (`docs: correct Claude agent-log times to real commit times and add hashes`); npm test: 131 passed; build OK.
 

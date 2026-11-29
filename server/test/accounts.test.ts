@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { openDatabase } from "../src/db.js";
 import { createApp } from "../src/app.js";
-import { deterministicFilter, wantsFullTimeOnly } from "../src/lib/dealbreakers.js";
+import { deterministicFilter, wantsFullTimeOnly, wantsPermanentOnly } from "../src/lib/dealbreakers.js";
 import type { Config } from "../src/config.js";
 
 const config: Config = {
@@ -48,13 +48,19 @@ describe("new accounts get their own profile (G11)", () => {
 
 describe("work-type preferences drive the contract filter", () => {
   const contract = { title: "Ops Manager", company: "X", work_type: "Contract/Temp", salary_range: "" };
-  it("drops contracts for full-time-only users and when no preference was ever stored", () => {
+  it("drops contracts by default: full-time-only, no preference stored, or an empty list", () => {
     expect(deterministicFilter(contract, { work_types: ["Full time"] }).reason).toBe("contract");
     expect(deterministicFilter(contract, {}).reason).toBe("contract");
+    expect(deterministicFilter(contract, { work_types: [] }).reason).toBe("contract");
+    expect(deterministicFilter(contract, { work_types: ["Full time", "Part time"] }).reason).toBe("contract");
+    expect(wantsPermanentOnly({ work_types: [] })).toBe(true);
+    expect(wantsPermanentOnly({ work_types: "[]" })).toBe(true);
   });
-  it("keeps contracts when the user has no work-type preference or asked for contracts", () => {
-    expect(deterministicFilter(contract, { work_types: [] }).reason).toBeNull();
+  it("keeps contracts only when the user explicitly selected a contract, temp, or casual work type", () => {
     expect(deterministicFilter(contract, { work_types: ["Full time", "Contract/Temp"] }).reason).toBeNull();
+    expect(deterministicFilter(contract, { work_types: ["Contract"] }).reason).toBeNull();
+    expect(deterministicFilter(contract, { work_types: ["Casual"] }).reason).toBeNull();
+    expect(wantsPermanentOnly({ work_types: ["Contract"] })).toBe(false);
   });
   it("only uses SEEK's full-time filter when every chosen type is full time", () => {
     expect(wantsFullTimeOnly({ work_types: ["Full time"] })).toBe(true);

@@ -59,14 +59,13 @@ function contractSignal(job: any): {
 
 /**
  * Whether contract, temp, and casual listings should be dropped.
- * - work_types not set at all (older callers): drop, as before.
- * - work_types is an empty list: the user has no preference, so keep them.
- * - otherwise: drop unless the user listed a contract, temp, or casual type.
+ * Permanent-only is the default: contracts are dropped when work_types is missing,
+ * not a list, or empty. They are kept only when the user explicitly selected a
+ * contract, temp, or casual work type.
  */
 export function wantsPermanentOnly(prefs: any): boolean {
   const types = prefs?.work_types;
-  if (!Array.isArray(types)) return true;
-  if (!types.length) return false;
+  if (!Array.isArray(types) || !types.length) return true;
   return !types.some((t: string) => /contract|temp|casual/i.test(String(t)));
 }
 

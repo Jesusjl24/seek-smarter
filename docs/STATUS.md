@@ -23,7 +23,7 @@ Verified against the code on `main` (0ad036e), plus the branch work marked below
 - Resume and cover-letter drafting exists but is off by default. When enabled, the pipeline drafts at most three A-grade packages per run and leaves them pending. It never applies.
 - Token-auth agent API can start a run, read status, the latest briefing, matches, the latest trace, preferences, and post job feedback.
 - Integrations health is exposed at `GET /api/health/integrations`.
-- Only the first (owner) account gets the owner's titles, salary floor, goals, and Sydney searches (G11). Later accounts start empty, with no saved searches and no work-type filter, so contract roles are only dropped when the user chooses full-time only. The briefing page shows a setup checklist (resume, target roles, a saved search) from `GET /api/setup-status`, and the empty state now says when the schedule is paused instead of promising a 6am run.
+- Only the first (owner) account gets the owner's titles, salary floor, goals, and Sydney searches (G11). Later accounts start empty, with no saved searches and no work-type filter. Contract, temp, and casual roles are dropped by default for everyone (including an empty work-type list) and are only kept when the user explicitly selects a contract, temp, or casual work type. The briefing page shows a setup checklist (resume, target roles, a saved search) from `GET /api/setup-status`, and the empty state now says when the schedule is paused instead of promising a 6am run.
 - Scheduled runs (when resumed) isolate each account, so one failure no longer stops the others, and they share one per-user lock with "Run now" and `POST /api/agent/run`. A second signed-in "Run now" while one is running returns 409. The scheduler logs its expression and timezone when it starts.
 - API hardening (G15): request bodies can only write real, non-ownership columns; job ownership is checked on matches, artifacts, documents, and packages; package approval is read from the database; statuses are validated; only the owner (first) account can change the schedule; security headers are on; failed logins are limited (10 per email, 30 per IP, per 15 minutes); uploads only render inline for PDF and text. Saving the Career Profile works again (it used to fail with a SQLite bind error because the drafts switch was sent as a boolean).
 
@@ -44,9 +44,9 @@ Do not resume until the user asks.
 
 No resume is uploaded, so nothing is graded or ranked. The last run on 13 November 2026 found CRM, digital, and operations roles paying up to about $203k, but it could not score them against the user’s background.
 
-## On branch `ccr-12a9546a-jhy1y6` (not merged, not deployed)
+## Merged from branch `ccr-12a9546a-jhy1y6` (on `main`, not yet deployed)
 
-These are in the code on the branch but are **not live** on Railway until merged to `main` and redeployed:
+These came from Claude's branch and are merged to `main` with Grok Bot's review fixes. They are **not live** on Railway until it redeploys from `main` (auto-deploy appears off):
 
 - G15 security fixes and the Career Profile save fix.
 - G12/G16 scheduler isolation and tests.
@@ -54,6 +54,7 @@ These are in the code on the branch but are **not live** on Railway until merged
 - G11 per-account defaults and the setup checklist.
 - G7 Applications page and follow-ups (needs migration 0006, which runs on startup).
 - G10 Telegram panels removed; G14 schedule docs corrected.
+- Review fixes: contract/temp/casual roles stay excluded by default (empty work-type list = permanent only); agent-log times corrected.
 
 ## Recent releases on main
 
