@@ -25,7 +25,7 @@ afterEach(() => {
 describe("briefing redesign", () => {
   it("seeds owner defaults and three searches idempotently", () => {
     const db = openDatabase(":memory:");
-    db.prepare("INSERT INTO users VALUES(?,?,?,?)").run("u1", "test@example.com", "hash", new Date().toISOString());
+    db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run("u1", "test@example.com", "hash", new Date().toISOString());
     ensureOwnerDefaults(db, "u1"); ensureOwnerDefaults(db, "u1");
     const prefs = db.prepare("SELECT * FROM candidate_preferences WHERE user_id='u1'").get() as any;
     expect(JSON.parse(prefs.target_titles)).toEqual(["Digital Transformation Lead", "Operations Manager", "CRM Manager"]);
@@ -35,7 +35,7 @@ describe("briefing redesign", () => {
 
   it("does not overwrite customised preferences or searches", () => {
     const db = openDatabase(":memory:"); const now = new Date().toISOString();
-    db.prepare("INSERT INTO users VALUES(?,?,?,?)").run("u2", "custom@example.com", "hash", now);
+    db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run("u2", "custom@example.com", "hash", now);
     db.prepare("INSERT INTO candidate_preferences(user_id,target_titles,created_at,updated_at) VALUES(?,?,?,?)").run("u2", '["My role"]', now, now);
     db.prepare("INSERT INTO search_profiles(id,user_id,name,target_titles,locations,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)").run("s", "u2", "Custom", '["My role"]', "[]", 1, now, now);
     ensureOwnerDefaults(db, "u2");
@@ -84,7 +84,7 @@ describe("briefing redesign", () => {
 
   it("writes a fallback briefing without an AI key and does not auto-draft", async () => {
     const db = openDatabase(":memory:");
-    db.prepare("INSERT INTO users VALUES(?,?,?,?)").run("u3", "brief@example.com", "hash", "now");
+    db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run("u3", "brief@example.com", "hash", "now");
     ensureOwnerDefaults(db, "u3");
     vi.stubGlobal("fetch", vi.fn(async () => new Response("<html></html>", { status: 200 })));
     const result = await runPipeline(db, baseConfig, "u3", true);
@@ -98,7 +98,7 @@ describe("briefing redesign", () => {
 
   it("keeps Firecrawl key rejection in the briefing and does not drop it as a non-blocking diagnostic", async () => {
     const db = openDatabase(":memory:");
-    db.prepare("INSERT INTO users VALUES(?,?,?,?)").run("owner", "owner@example.com", "hash", "now");
+    db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run("owner", "owner@example.com", "hash", "now");
     const config = { ...baseConfig, firecrawlApiKey: "stub-key-xx" };
     vi.stubGlobal("fetch", vi.fn(async (input: any) => {
       const url = String(input);

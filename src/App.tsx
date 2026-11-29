@@ -10,6 +10,7 @@ import { RequireAuth } from "@/components/auth/RequireAuth";
 import { MainLayout } from "@/components/layout/MainLayout";
 import Inbox from "./pages/Inbox";
 import Briefing from "./pages/Briefing";
+import Home from "./pages/Home";
 import RunTrace from "./pages/RunTrace";
 import JobDecision from "./pages/JobDecision";
 import Today from "./pages/Today";
@@ -51,7 +52,7 @@ const App = () => (
                 <Route path="/today" element={<Today />} />
                 <Route path="/documents" element={<Documents />} />
                 <Route path="/assistant" element={<AssistantActivity />} />
-                <Route path="/" element={<Briefing />} />
+                <Route path="/" element={<Home />} />
                 <Route path="/briefing" element={<Briefing />} />
                 <Route path="/run" element={<RunTrace />} />
                 <Route path="/run/jobs/:jobId" element={<JobDecision />} />

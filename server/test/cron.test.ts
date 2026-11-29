@@ -14,7 +14,7 @@ const base: Config = {
 };
 const setCron = (db: any, value: string) =>
   db.prepare("INSERT INTO app_settings(key,value,updated_at) VALUES('pipeline_cron',?,'now') ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(value);
-const addUser = (db: any, id: string, at: string) => db.prepare("INSERT INTO users VALUES(?,?,?,?)").run(id, `${id}@example.com`, "hash", at);
+const addUser = (db: any, id: string, at: string) => db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run(id, `${id}@example.com`, "hash", at);
 
 afterEach(() => { resetAgentRunState(); vi.restoreAllMocks(); });
 

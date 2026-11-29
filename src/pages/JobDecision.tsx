@@ -91,7 +91,7 @@ export default function JobDecision() {
       </ol>
       <p className="flex flex-wrap gap-4">
         <Link className="text-primary hover:underline" to="/run">Back to the run</Link>
-        <Link className="text-primary hover:underline" to="/">Back to your briefing</Link>
+        <Link className="text-primary hover:underline" to="/briefing">Back to your briefing</Link>
       </p>
     </div>
   );

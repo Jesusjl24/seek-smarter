@@ -129,7 +129,7 @@ describe("grading rationale shape", () => {
 describe("run traces", () => {
   it("persists Scout and Gatekeeper decisions, including why a job was dropped", async () => {
     const db = openDatabase(":memory:");
-    db.prepare("INSERT INTO users VALUES(?,?,?,?)").run("owner", "owner@example.com", "hash", "now");
+    db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run("owner", "owner@example.com", "hash", "now");
     setScrapeSeekForTests(fixtureScrape as any);
     const result = await runPipeline(db, baseConfig, "owner");
     expect(result.briefing.scanned).toBe(3);

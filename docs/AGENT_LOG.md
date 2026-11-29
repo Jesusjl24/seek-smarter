@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 22:59 AEDT — Claude
+V2 phase 2 (G20): Home at `/` with greeting, since-last-check-in pulse, score-ring match cards, and the live Radar (weights re-rank from stored criteria). `GET /api/home`, migration 0008 (check-ins). Fixed a regression the migration exposed: signup inserted users by column position, which would have failed once `users` gained columns; inserts now name columns. Checked in a local production build with seeded data (desktop, 390px mobile, two themes). Gap: G20 (done). Next: phase 3 (G21).
+Proof: new tests `src/test/radar.test.ts`, `src/test/home.test.tsx`, `server/test/home.test.ts`; npm test: 177 passed; build OK; eslint on touched files: 0 errors, 0 warnings.
+
 ## 2026-11-29 22:51 AEDT — Claude
 V2 phase 1 (G19): theme engine with 5 themes, density, and assistant tone; per-user settings API and migration 0007; Personalization Studio in Career Profile; tone reaches the briefing prompt. Every theme passes WCAG 4.5:1 text contrast in tests. Checked in a local production build across all themes, compact density, reload persistence, and 390px mobile. Gap: G19 (done). Next: phase 2 (G20).
 Proof: new tests `src/test/themes.test.ts`, `src/test/personalization.test.tsx`, `server/test/user-settings.test.ts`; npm test: 159 passed; build OK; eslint on touched files: 0 errors, 0 warnings.

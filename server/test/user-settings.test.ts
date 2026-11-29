@@ -42,7 +42,7 @@ describe("user settings API (G19)", () => {
 
   it("falls back to defaults for a corrupted row", () => {
     const db = openDatabase(":memory:");
-    db.prepare("INSERT INTO users VALUES('u','u@example.com','h','now')").run();
+    db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES('u','u@example.com','h','now')").run();
     db.prepare("INSERT INTO user_settings(user_id,theme,density,tone,radar_json,updated_at) VALUES('u','gone','x','y','not json','now')").run();
     expect(getUserSettings(db, "u")).toMatchObject({ theme: "midnight-studio", density: "airy", tone: "warm", radar: {} });
   });

@@ -99,7 +99,7 @@ export default function RunTrace() {
     <div className="mx-auto max-w-2xl py-12 text-center">
       <h1 className="text-2xl font-bold">No run to explain yet</h1>
       <p className="mt-3 leading-7 text-muted-foreground">Once a briefing has run, this page will show each step — scripts and agents — and why listings were kept, dropped, or picked.</p>
-      <Link className="mt-6 inline-block text-primary hover:underline" to="/">Back to your briefing</Link>
+      <Link className="mt-6 inline-block text-primary hover:underline" to="/briefing">Back to your briefing</Link>
     </div>
   );
 
@@ -125,7 +125,7 @@ export default function RunTrace() {
       <DecisionList title="What made the list" items={picked.filter((item: any) => !dropped.some((row: any) => row.job_id === item.job_id))} />
       <DecisionList title="What was filtered out" items={dropped} />
       {highlightJob && <p className="text-sm text-muted-foreground">Looking for a specific role? Open its decision trail from the job card.</p>}
-      <p><Link className="text-primary hover:underline" to="/">Back to your briefing</Link></p>
+      <p><Link className="text-primary hover:underline" to="/briefing">Back to your briefing</Link></p>
     </div>
   );
 }

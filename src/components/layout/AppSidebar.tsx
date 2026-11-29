@@ -11,6 +11,7 @@ import {
   FileText,
   ListTree,
   Send,
+  House,
 } from "lucide-react";
 
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -54,7 +55,8 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "Daily",
     items: [
-      { title: "Briefing", url: "/", icon: Sun, countKey: null, testId: "nav-briefing" },
+      { title: "Home", url: "/", icon: House, countKey: null, testId: "nav-home" },
+      { title: "Briefing", url: "/briefing", icon: Sun, countKey: null, testId: "nav-briefing" },
       { title: "How this was decided", url: "/run", icon: ListTree, countKey: null, testId: "nav-run-trace" },
       {
         title: "Documents",

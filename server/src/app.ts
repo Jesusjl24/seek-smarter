@@ -47,6 +47,7 @@ import { rescheduleCron, resolveSchedule } from "./cron.js";
 import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
 import { clientIpFrom, LoginLimiter } from "./lib/loginLimiter.js";
 import { getUserSettings, saveUserSettings } from "./lib/userSettings.js";
+import { buildHome } from "./lib/home.js";
 import {
   addDays,
   addEvent,
@@ -222,7 +223,7 @@ export function createApp({
       return c.json({ error: "Signup is disabled" }, 403);
     const user = { id: uuid(), email };
     try {
-      db.prepare("INSERT INTO users VALUES(?,?,?,?)").run(
+      db.prepare("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)").run(
         user.id,
         email,
         await hashPassword(password),
@@ -1028,6 +1029,7 @@ export function createApp({
     ).run(now(), c.req.param("id"), u);
     return c.json({ ok: true });
   });
+  app.get("/api/home", (c) => c.json(buildHome(db, config, c.get("user").id)));
   app.get("/api/user-settings", (c) =>
     c.json(getUserSettings(db, c.get("user").id)),
   );

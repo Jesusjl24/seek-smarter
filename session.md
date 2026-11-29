@@ -26,3 +26,10 @@ One entry per V2 phase (also logged in `docs/AGENT_LOG.md`). Plan: `docs/proposa
 - Done: 5 themes as full CSS-variable sets (`src/theme/themes.ts`), applied before first paint (`src/theme/settingsStore.ts`); Airy/Compact density; Warm/Direct tone; per-user storage (`server/migrations/0007_user_settings.sql`, `server/src/lib/userSettings.ts`, `/api/user-settings`); Personalization Studio in Career Profile; tone line in the briefing prompt.
 - Checks: npm test 159 passed; npm run build OK; eslint on touched files 0 errors.
 - Next: Phase 2, Home check-in view and live Radar (G20).
+
+### Phase 2: Home and Radar (2026-11-29 22:59 AEDT), done
+- Done: Home page (`src/pages/Home.tsx`, `src/components/home/*`), `GET /api/home` (`server/src/lib/home.ts`), check-in tracking (migration 0008), Radar logic (`src/lib/radar.ts`) re-ranking from stored criteria; briefing moved to `/briefing`; sidebar gains Home.
+- Fixed: positional `INSERT INTO users VALUES(...)` in signup and tests, which broke once `users` gained columns.
+- Note: SEEK's relative dates ("3d ago") are parsed for the Radar's freshness filter. Grok's Job Library crash fix is still unpushed and was not redone.
+- Checks: npm test 177 passed; npm run build OK; eslint on touched files 0 errors.
+- Next: Phase 3, Sources adapter layer (G21).
