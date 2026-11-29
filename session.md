@@ -39,3 +39,9 @@ One entry per V2 phase (also logged in `docs/AGENT_LOG.md`). Plan: `docs/proposa
 - Not done by design: scraping new sites. Saved sites stay "not active".
 - Checks: npm test 186 passed; npm run build OK; eslint on touched files 0 errors.
 - Next: Phase 4, Insights (G22).
+
+### Phase 4: Insights (2026-11-29 23:08 AEDT), done
+- Done: `server/src/lib/market.ts`, `server/src/lib/insightsAgent.ts`, migration 0010 (bookmarks), `/api/insights*`, `src/pages/Insights.tsx`, `src/components/home/InsightsStrip.tsx`, `src/lib/agentBus.ts` (handoff to the chat).
+- Honesty rules: every figure shows its sample size; under 3 samples says "not enough data"; AI only rephrases computed aggregates.
+- Checks: npm test 199 passed; npm run build OK; eslint on touched files 0 errors.
+- Next: Phase 5, agent chat and BYO Agent hub (G23).

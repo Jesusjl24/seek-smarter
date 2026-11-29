@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 23:08 AEDT — Claude
+V2 phase 4 (G22): market aggregation from stored jobs with sample sizes, `/api/insights` (+ takeaways, bookmarks), migration 0010, Insights page with 3 signal tiles, category filters, salary band, weekly demand, skills vs resume, repeat employers, tone-aware takeaways, bookmarks, and a Home strip. "Discuss with Agent" uses a handoff bus the phase 5 chat will subscribe to. Checked in a local production build with 8 weeks of seeded roles. Gap: G22 (done). Next: phase 5 (G23).
+Proof: new tests `server/test/insights.test.ts`, `src/test/insights.test.tsx`; npm test: 199 passed; build OK; eslint on touched files: 0 errors.
+
 ## 2026-11-29 23:03 AEDT — Claude
 V2 phase 3 (G21): source adapter registry with SEEK wrapping the existing scraper (unchanged), a not-active stub for user-added sites, per-user sources (migration 0009), `/api/sources` routes, Sources panel, pipeline skip when SEEK is off, Home hiding paused-source jobs, and per-user frequency in scheduled runs. Gap: G21 (done). Next: phase 4 (G22).
 Proof: new tests `server/test/sources.test.ts`, `src/test/sources-panel.test.tsx`; npm test: 186 passed; build OK; eslint on touched files: 0 errors.

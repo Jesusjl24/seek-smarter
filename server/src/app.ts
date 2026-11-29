@@ -48,6 +48,13 @@ import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
 import { clientIpFrom, LoginLimiter } from "./lib/loginLimiter.js";
 import { getUserSettings, saveUserSettings } from "./lib/userSettings.js";
 import { buildHome } from "./lib/home.js";
+import { computeInsights } from "./lib/market.js";
+import {
+  aiTakeaways,
+  deleteBookmark,
+  listBookmarks,
+  saveBookmark,
+} from "./lib/insightsAgent.js";
 import {
   addCustomSource,
   deleteSource,
@@ -1032,6 +1039,40 @@ export function createApp({
     ).run(now(), c.req.param("id"), u);
     return c.json({ ok: true });
   });
+  app.get("/api/insights", (c) => {
+    const u = c.get("user").id;
+    return c.json(
+      computeInsights(db, u, {
+        category: c.req.query("category") || undefined,
+        tone: getUserSettings(db, u).tone,
+      }),
+    );
+  });
+  app.post("/api/insights/takeaways", async (c) => {
+    const u = c.get("user").id,
+      b = (await c.req.json().catch(() => ({}))) as { category?: string };
+    const tone = getUserSettings(db, u).tone;
+    const insights = computeInsights(db, u, { category: b.category, tone });
+    return c.json(await aiTakeaways(config, insights, tone));
+  });
+  app.get("/api/insights/bookmarks", (c) =>
+    c.json(listBookmarks(db, c.get("user").id)),
+  );
+  app.post("/api/insights/bookmarks", async (c) => {
+    const result = saveBookmark(
+      db,
+      c.get("user").id,
+      (await c.req.json().catch(() => ({}))) as Record<string, unknown>,
+    );
+    return result.ok
+      ? c.json(result.bookmarks, 201)
+      : c.json({ error: result.error }, 400);
+  });
+  app.delete("/api/insights/bookmarks/:id", (c) =>
+    deleteBookmark(db, c.get("user").id, c.req.param("id"))
+      ? c.json({ ok: true })
+      : c.json({ error: "Not found" }, 404),
+  );
   app.get("/api/sources", (c) => c.json(listSources(db, c.get("user").id)));
   app.post("/api/sources", async (c) => {
     const result = addCustomSource(

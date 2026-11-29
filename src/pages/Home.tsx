@@ -15,6 +15,7 @@ import { applyRadar, radarFromSaved, type RadarSettings } from "@/lib/radar";
 import { SincePulse } from "@/components/home/SincePulse";
 import { RadarBar } from "@/components/home/RadarBar";
 import { MatchCard } from "@/components/home/MatchCard";
+import { InsightsStrip } from "@/components/home/InsightsStrip";
 import Briefing from "./Briefing";
 import { greetingFor, headlineFor } from "@/lib/home";
 
@@ -159,6 +160,8 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      <InsightsStrip />
     </div>
   );
 }
