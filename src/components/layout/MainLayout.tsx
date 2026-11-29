@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { fetchResumeProfile } from "@/lib/api/resume";
 import { fetchPipelineCounts } from "@/lib/api/jobs";
 import { isGuest, exitGuest } from "@/lib/guest";
+import { AgentChat } from "@/components/agent/AgentChat";
 import type { ResumeProfile, PipelineCounts } from "@/types/job";
 
 export function MainLayout() {
@@ -85,6 +86,7 @@ export function MainLayout() {
           </main>
         </SidebarInset>
       </div>
+      <AgentChat guest={guest} />
     </SidebarProvider>
   );
 }

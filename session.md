@@ -45,3 +45,11 @@ One entry per V2 phase (also logged in `docs/AGENT_LOG.md`). Plan: `docs/proposa
 - Honesty rules: every figure shows its sample size; under 3 samples says "not enough data"; AI only rephrases computed aggregates.
 - Checks: npm test 199 passed; npm run build OK; eslint on touched files 0 errors.
 - Next: Phase 5, agent chat and BYO Agent hub (G23).
+
+### Phase 5: agent chat and BYO Agent hub (2026-11-29 23:15 AEDT), done
+- Done: `server/src/lib/agentActions.ts` (whitelist, parser, apply), `server/src/lib/agentChat.ts`, `/api/agent-chat`, `/api/agent-chat/apply`, `/api/agent-hub`; `src/components/agent/AgentChat.tsx` (mounted in `MainLayout`), `src/components/me/AgentHub.tsx`, `src/lib/agents.ts` (connector interface).
+- Safety: the agent proposes, the user applies; actions are validated server-side; nothing applies to jobs.
+- Checks: npm test 214 passed; npm run build OK; eslint on touched files 0 errors.
+
+### V2 status
+All five phases are built and pushed to branch `ccr-12a9546a-jhy1y6`. Not merged to `main` and not deployed. Still open: Grok's Job Library crash fix (unpushed), user actions G1 (resume) and G2 (resume schedule), and the four-area navigation consolidation from the proposal (old pages are still reachable alongside the new ones).

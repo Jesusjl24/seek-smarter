@@ -18,6 +18,7 @@ import { MatchCard } from "@/components/home/MatchCard";
 import { InsightsStrip } from "@/components/home/InsightsStrip";
 import Briefing from "./Briefing";
 import { greetingFor, headlineFor } from "@/lib/home";
+import { WORKSPACE_CHANGED } from "@/lib/agents";
 
 const SAVE_DELAY_MS = 700;
 
@@ -35,12 +36,17 @@ export default function Home() {
 
   useEffect(() => {
     if (guest) return;
-    fetchHome()
-      .then((home) => {
-        setData(home);
-        setRadar(radarFromSaved(home.preferences, home.radar));
-      })
-      .catch(() => setFailed(true));
+    const load = () =>
+      fetchHome()
+        .then((home) => {
+          setData(home);
+          setRadar(radarFromSaved(home.preferences, home.radar));
+        })
+        .catch(() => setFailed(true));
+    load();
+    // The agent chat can change the floor, freshness, or sources: reload when it does.
+    window.addEventListener(WORKSPACE_CHANGED, load);
+    return () => window.removeEventListener(WORKSPACE_CHANGED, load);
   }, [guest]);
 
   const persistRadar = useCallback(

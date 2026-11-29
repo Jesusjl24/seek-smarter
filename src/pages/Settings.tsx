@@ -16,6 +16,7 @@ import { LearnedPreferencesPanel } from "@/components/preferences/LearnedPrefere
 import { SavedSearchesPanel } from "@/components/search/SavedSearchesPanel";
 import { PersonalizationStudio } from "@/components/me/PersonalizationStudio";
 import { SourcesPanel } from "@/components/me/SourcesPanel";
+import { AgentHub } from "@/components/me/AgentHub";
 
 const Settings = () => {
   const [prefs, setPrefs] = useState<CandidatePreferences>(EMPTY_PREFERENCES);
@@ -128,6 +129,7 @@ const Settings = () => {
       />
       {!isGuest() && <SavedSearchesPanel />}
       {!isGuest() && <SourcesPanel />}
+      {!isGuest() && <AgentHub />}
       {!isGuest() && (
         <section className="space-y-4 rounded-lg border p-4">
           <div>

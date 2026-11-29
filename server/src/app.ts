@@ -13,7 +13,7 @@ import {
   createToken,
   readToken,
 } from "./auth.js";
-import { hasAiKey, type Config } from "./config.js";
+import { aiKeyName, aiModelName, hasAiKey, type Config } from "./config.js";
 import { decodeRow } from "./db.js";
 import { AIUnavailableError, chatJson } from "./ai.js";
 import { saveUpload, resolveOwnedFile } from "./storage.js";
@@ -48,6 +48,8 @@ import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
 import { clientIpFrom, LoginLimiter } from "./lib/loginLimiter.js";
 import { getUserSettings, saveUserSettings } from "./lib/userSettings.js";
 import { buildHome } from "./lib/home.js";
+import { agentReply } from "./lib/agentChat.js";
+import { applyAction, validateAction } from "./lib/agentActions.js";
 import { computeInsights } from "./lib/market.js";
 import {
   aiTakeaways,
@@ -211,6 +213,10 @@ export function createApp({
     const resolved = resolveAgentUser();
     if (resolved.error) return c.json({ error: resolved.error }, 409);
     c.set("agentUserId", resolved.userId);
+    if (resolved.userId)
+      db.prepare(
+        "INSERT INTO app_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
+      ).run(`agent_last_used:${resolved.userId}`, now(), now());
     return next();
   });
   app.onError((error, c) => {
@@ -1038,6 +1044,89 @@ export function createApp({
       "UPDATE jobs SET pipeline_status='inbox',triage_source='manual',auto_hidden_at=NULL,filter_reason=NULL,updated_at=? WHERE id=? AND user_id=?",
     ).run(now(), c.req.param("id"), u);
     return c.json({ ok: true });
+  });
+  app.post("/api/agent-chat", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      messages?: unknown;
+      context?: unknown;
+    };
+    return c.json(await agentReply(db, config, c.get("user").id, body));
+  });
+  app.post("/api/agent-chat/apply", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { action?: unknown };
+    const action = validateAction(body.action);
+    if (!action)
+      return c.json(
+        { error: "That change isn't something the agent can make" },
+        400,
+      );
+    const result = applyAction(db, c.get("user").id, action);
+    return result.ok ? c.json(result) : c.json({ error: result.error }, 400);
+  });
+  app.get("/api/agent-hub", (c) => {
+    const u = c.get("user").id;
+    const lastUsed = (
+      db
+        .prepare("SELECT value FROM app_settings WHERE key=?")
+        .get(`agent_last_used:${u}`) as { value: string } | undefined
+    )?.value;
+    const bound = resolveAgentUser();
+    return c.json({
+      agents: [
+        {
+          id: "builtin",
+          name: "Seek Smarter agent",
+          kind: "builtin",
+          can_chat: true,
+          configured: hasAiKey(config),
+          provider: config.aiProvider,
+          model: aiModelName(config),
+          missing: hasAiKey(config) ? null : aiKeyName(config),
+        },
+        {
+          id: "external",
+          name: "Your own agent",
+          kind: "external",
+          can_chat: false,
+          configured: bound.userId === u,
+          bound_to_you: bound.userId === u,
+          last_used_at: lastUsed ?? null,
+        },
+      ],
+      endpoints: [
+        {
+          method: "GET",
+          path: "/api/agent/briefing/latest",
+          what: "Latest briefing and top picks",
+        },
+        {
+          method: "GET",
+          path: "/api/agent/matches",
+          what: "New A and B matches since a time",
+        },
+        { method: "POST", path: "/api/agent/run", what: "Start a search run" },
+        {
+          method: "GET",
+          path: "/api/agent/run/status",
+          what: "Whether a run is going",
+        },
+        {
+          method: "GET",
+          path: "/api/agent/runs/latest/trace",
+          what: "How the last run decided",
+        },
+        {
+          method: "POST",
+          path: "/api/agent/jobs/:id/feedback",
+          what: "Like, dislike, or pass on a job",
+        },
+        {
+          method: "GET",
+          path: "/api/agent/preferences",
+          what: "Your preferences and learned memo",
+        },
+      ],
+    });
   });
   app.get("/api/insights", (c) => {
     const u = c.get("user").id;

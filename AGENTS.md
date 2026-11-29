@@ -95,6 +95,10 @@ Send `Authorization: Bearer <token>` or `x-agent-token`. These bind to one user 
 - `POST /api/agent/jobs/:id/feedback` — like/dislike (and related feedback) for learning.
 - `GET /api/agent/preferences` — public preference profile, including learned memo.
 
+## V2 additions (branch)
+
+Signed-in routes added in the V2 build: `GET`/`PUT /api/user-settings`, `GET /api/home`, `GET`/`POST /api/sources`, `PATCH`/`DELETE /api/sources/:id`, `GET /api/insights`, `POST /api/insights/takeaways`, `GET`/`POST /api/insights/bookmarks`, `DELETE /api/insights/bookmarks/:id`, `POST /api/agent-chat`, `POST /api/agent-chat/apply`, `GET /api/agent-hub`. The chat agent may only propose actions listed in `server/src/lib/agentActions.ts`; add new ones there, with a test, and never one that applies to jobs or contacts anyone.
+
 ## House rules
 
 - Keep changes small. After `npm test` and `npm run build` pass, push straight to `main`.

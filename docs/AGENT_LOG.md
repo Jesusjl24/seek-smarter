@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 23:15 AEDT — Claude
+V2 phase 5 (G23): floating agent chat with switcher, context banner, quick prompts, and "Discuss with Agent" handoff; `POST /api/agent-chat` (workspace snapshot, tone, AI with command-parser fallback); whitelisted actions applied only on the user's tap (`/api/agent-chat/apply`); BYO Agent hub with token-API guide and last-used tracking. Checked in a local production build: a chat request proposed two changes, Apply saved them, and Home reloaded on its own. Gap: G23 (done). All five V2 phases are done on the branch.
+Proof: new tests `server/test/agent-chat.test.ts`, `src/test/agent-chat.test.tsx`; npm test: 214 passed; build OK; eslint on touched files: 0 errors.
+
 ## 2026-11-29 23:08 AEDT — Claude
 V2 phase 4 (G22): market aggregation from stored jobs with sample sizes, `/api/insights` (+ takeaways, bookmarks), migration 0010, Insights page with 3 signal tiles, category filters, salary band, weekly demand, skills vs resume, repeat employers, tone-aware takeaways, bookmarks, and a Home strip. "Discuss with Agent" uses a handoff bus the phase 5 chat will subscribe to. Checked in a local production build with 8 weeks of seeded roles. Gap: G22 (done). Next: phase 5 (G23).
 Proof: new tests `server/test/insights.test.ts`, `src/test/insights.test.tsx`; npm test: 199 passed; build OK; eslint on touched files: 0 errors.
