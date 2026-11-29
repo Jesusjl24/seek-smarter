@@ -98,8 +98,13 @@ Send `Authorization: Bearer <token>` or `x-agent-token`. These bind to one user 
 ## House rules
 
 - Keep changes small. After `npm test` and `npm run build` pass, push straight to `main`.
-- Never commit or print secrets, API keys, tokens, `.env`, or files under `data/` (including `agent-token.txt` and `jwt-secret.txt`).
+- After any change, append a short entry to `docs/AGENT_LOG.md` in the same commit. Follow the rules and template at the top of that file. A note without proof does not count.
+- Never commit or print secrets, API keys, tokens, `.env`, or files under `data/` (including `agent-token.txt`, `railway-agent-token.txt`, and `jwt-secret.txt`).
 - Scope every browser API query to the authenticated `user_id`. Do not add automatic job applications.
 - Add schema changes as a new numbered migration in `server/migrations/`.
 - Update `docs/STATUS.md` and `docs/GAPS.md` when you change behaviour, pause or resume something, or finish a gap.
 - Claim a gap in `docs/GAPS.md` (set owner and status) before you start work, so agents do not overlap.
+
+## Secrets
+
+API keys and tokens live in Railway environment variables and in the local `.env` file, which is gitignored. The `data/` directory (including `data/railway-agent-token.txt`, `data/agent-token.txt`, and `data/jwt-secret.txt`) is also gitignored. `.env.example` may list names and placeholders only. Never commit or print key values.

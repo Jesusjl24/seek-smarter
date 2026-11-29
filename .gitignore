@@ -10,11 +10,15 @@ lerna-debug.log*
 node_modules
 dist
 .env
+.env.*
+!.env.example
 data/
 *.db
 *.db-shm
 *.db-wal
 agent-token.txt
+railway-agent-token.txt
+jwt-secret.txt
 dist-ssr
 *.local
 
