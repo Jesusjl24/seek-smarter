@@ -13,7 +13,7 @@ import {
   createToken,
   readToken,
 } from "./auth.js";
-import type { Config } from "./config.js";
+import { hasAiKey, type Config } from "./config.js";
 import { decodeRow } from "./db.js";
 import { AIUnavailableError, chatJson } from "./ai.js";
 import { saveUpload, resolveOwnedFile } from "./storage.js";
@@ -42,8 +42,8 @@ import {
   startAgentRun,
 } from "./lib/agentRun.js";
 import { getIntegrationsHealth } from "./lib/integrationsHealth.js";
-import { ensureOwnerDefaults } from "./lib/ownerDefaults.js";
-import { rescheduleCron } from "./cron.js";
+import { ensureAccountDefaults, isOwnerAccount } from "./lib/ownerDefaults.js";
+import { rescheduleCron, resolveSchedule } from "./cron.js";
 import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
 import { LoginLimiter } from "./lib/loginLimiter.js";
 
@@ -155,12 +155,7 @@ export function createApp({
       agentTokenDigest,
     );
   /** The oldest account owns app-wide settings such as the schedule. */
-  const isOwner = (userId: string) =>
-    (
-      db
-        .prepare("SELECT id FROM users ORDER BY created_at, rowid LIMIT 1")
-        .get() as { id: string } | undefined
-    )?.id === userId;
+  const isOwner = (userId: string) => isOwnerAccount(db, userId);
   const jobOwned = (userId: string, jobId: string | null | undefined) =>
     !!jobId &&
     !!db
@@ -222,7 +217,7 @@ export function createApp({
         await hashPassword(password),
         now(),
       );
-      ensureOwnerDefaults(db, user.id);
+      ensureAccountDefaults(db, user.id);
       db.prepare(
         "INSERT OR IGNORE INTO agent_token_bindings(token_hash,user_id,created_at) VALUES(?,?,?)",
       ).run(agentTokenHash, user.id, now());
@@ -919,6 +914,39 @@ export function createApp({
       "UPDATE jobs SET pipeline_status='inbox',triage_source='manual',auto_hidden_at=NULL,filter_reason=NULL,updated_at=? WHERE id=? AND user_id=?",
     ).run(now(), c.req.param("id"), u);
     return c.json({ ok: true });
+  });
+  app.get("/api/setup-status", (c) => {
+    const u = c.get("user").id;
+    const prefs = decodeRow(
+      db.prepare("SELECT * FROM candidate_preferences WHERE user_id=?").get(u),
+    ) as any;
+    const resume = db
+      .prepare("SELECT raw_text FROM resume_profile WHERE user_id=?")
+      .get(u) as { raw_text: string } | undefined;
+    const searches = (
+      db
+        .prepare(
+          "SELECT count(*) n FROM search_profiles WHERE user_id=? AND active=1",
+        )
+        .get(u) as { n: number }
+    ).n;
+    const plan = resolveSchedule(db, config);
+    return c.json({
+      has_resume: !!resume?.raw_text?.trim(),
+      active_searches: searches,
+      has_target_titles: !!prefs?.target_titles?.length,
+      has_salary_floor: prefs?.salary_min != null,
+      ai_configured: hasAiKey(config),
+      scraper_configured: !!config.firecrawlApiKey,
+      schedule:
+        plan.action === "schedule"
+          ? {
+              paused: false,
+              expression: plan.expression,
+              timezone: plan.timezone,
+            }
+          : { paused: true, expression: null, timezone: null },
+    });
   });
   app.get("/api/settings/schedule", (c) =>
     c.json({

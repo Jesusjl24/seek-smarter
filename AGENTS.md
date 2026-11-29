@@ -6,7 +6,7 @@ The pipeline never applies to jobs. Resume and cover-letter drafts stay pending 
 
 ## User targets
 
-These defaults are seeded for new accounts in `server/src/lib/ownerDefaults.ts`:
+These defaults are seeded for the owner (the first account) in `server/src/lib/ownerDefaults.ts`. Later accounts start with an empty profile and no saved searches, and the briefing page shows a setup checklist:
 
 - Roles: senior or lead Digital Transformation Lead, Operations Manager, or CRM Manager.
 - Location: Sydney, remote within Australia, or hybrid.

@@ -57,9 +57,29 @@ function contractSignal(job: any): {
   return { hit: false, evidence: "", source: null };
 }
 
-function isContractOrTemp(job: any): boolean {
-  return contractSignal(job).hit;
+/**
+ * Whether contract, temp, and casual listings should be dropped.
+ * - work_types not set at all (older callers): drop, as before.
+ * - work_types is an empty list: the user has no preference, so keep them.
+ * - otherwise: drop unless the user listed a contract, temp, or casual type.
+ */
+export function wantsPermanentOnly(prefs: any): boolean {
+  const types = prefs?.work_types;
+  if (!Array.isArray(types)) return true;
+  if (!types.length) return false;
+  return !types.some((t: string) => /contract|temp|casual/i.test(String(t)));
 }
+
+/** True when the user only wants full-time roles, so SEEK can be searched with its full-time filter. */
+export function wantsFullTimeOnly(prefs: any): boolean {
+  const types = prefs?.work_types;
+  return (
+    Array.isArray(types) &&
+    types.length > 0 &&
+    types.every((t: string) => /full/i.test(String(t)))
+  );
+}
+
 export function deterministicFilter(job: any, prefs: any): FilterResult {
   const salary = parseSalaryFloor(job.salary_range);
   const listed = String(job.salary_range || "").trim();
@@ -78,7 +98,9 @@ export function deterministicFilter(job: any, prefs: any): FilterResult {
       evidence: [{ kind: "salary", text: listed || formatMoney(salary) }],
     };
   }
-  const contract = contractSignal(job);
+  const contract = wantsPermanentOnly(prefs)
+    ? contractSignal(job)
+    : { hit: false, evidence: "", source: null };
   if (contract.hit) {
     const humanReason =
       contract.source === "work_type"

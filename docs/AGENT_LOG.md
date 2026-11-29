@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 20:00 AEDT — Claude
+New accounts no longer inherit the owner's profile: only the first account gets owner defaults, and the contract filter and SEEK full-time filter now follow each user's work types. Added `GET /api/setup-status` and a setup checklist on the briefing page. Gap: G11 (done); unblocks part of G8.
+Proof: new `server/test/accounts.test.ts` (5 tests) and `src/test/setup-checklist.test.tsx` (3 tests); npm test: 124 passed; build OK.
+
 ## 2026-11-29 19:30 AEDT — Claude
 Saved searches can now be edited and deleted (API and a new `SavedSearchesPanel` in Career Profile); create and edit validate names, titles, and salary. Schedule and Run now show errors instead of failing silently. Gap: G17 (done).
 Proof: new `src/test/saved-searches.test.tsx` (4 tests) and an API test in `server/test/security.test.ts`; npm test: 116 passed; build OK.

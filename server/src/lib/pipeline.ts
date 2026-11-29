@@ -5,8 +5,8 @@ import { scrapeSeek as defaultScrapeSeek } from "./seekScrape.js";
 import { scoreJob } from "./scoreJob.js";
 import { isValidJob } from "./seekEnrich.js";
 import { draftAGradePackages } from "./pipelineDrafts.js";
-import { ensureOwnerDefaults } from "./ownerDefaults.js";
-import { deterministicFilter } from "./dealbreakers.js";
+import { ensureAccountDefaults } from "./ownerDefaults.js";
+import { deterministicFilter, wantsFullTimeOnly } from "./dealbreakers.js";
 import { chatJson } from "../ai.js";
 import { decodeRow } from "../db.js";
 import { uniqueSanitizedReasons } from "./providerErrors.js";
@@ -35,7 +35,7 @@ export function sanitizeBriefingProse(text: string): string {
 
 export async function runPipeline(db: Database.Database, config: Config, userId: string, _force = false) {
   void _force;
-  ensureOwnerDefaults(db, userId);
+  ensureAccountDefaults(db, userId);
   const prefs = decodeRow(db.prepare("SELECT * FROM candidate_preferences WHERE user_id=?").get(userId)) as any;
   const profiles = db.prepare("SELECT * FROM search_profiles WHERE user_id=? AND active=1").all(userId) as any[];
   const resume = db.prepare("SELECT * FROM resume_profile WHERE user_id=?").get(userId) as any;
@@ -68,7 +68,7 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
           results.push({ id, status: "completed", name: p.name, jobs_found: 0, jobs_new: 0, jobs_scored: 0, jobs_hidden: 0, jobs_strong: 0, jobs_drafted: 0, skipped: [message] });
           continue;
         }
-        const scraped = await scrapeSeekImpl(config, { keywords: titles.slice(0, 3).join(" "), locations: JSON.parse(p.locations || "[]"), salaryMin: p.salary_min || prefs.salary_min, workType: "Full time", limit: 15 });
+        const scraped = await scrapeSeekImpl(config, { keywords: titles.slice(0, 3).join(" "), locations: JSON.parse(p.locations || "[]"), salaryMin: p.salary_min || prefs.salary_min, workType: wantsFullTimeOnly(prefs) ? "Full time" : undefined, limit: 15 });
         found = scraped.jobs.length;
         if (scraped.diagnostics?.message) reasons.push(scraped.diagnostics.message);
         else if (scraped.diagnostics?.possible_blocking) reasons.push("SEEK may be blocking automated requests");
