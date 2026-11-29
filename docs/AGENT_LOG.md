@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 18:55 AEDT — Claude
+Isolated each user's scheduled run (G16) and gave scheduled, signed-in, and agent runs one shared per-user lock. Added scheduler tests for env `off`, settings `off`, invalid expressions, and a valid start (G12). Gap: G12, G16 (done).
+Proof: new `server/test/cron.test.ts` (6 tests); npm test: 108 passed; build OK.
+
 ## 2026-11-29 18:30 AEDT — Claude
 Closed the G15 API holes: column allowlists, no cross-user match writes, ownership checks, DB-backed package approval, status and schedule validation, owner-only schedule, security headers, login rate limit, one timing-safe agent-token middleware. Fixed Career Profile saves failing on a boolean bind. Gap: G15 (done).
 Proof: new `server/test/security.test.ts` (8 tests); npm test: 102 passed; build OK.

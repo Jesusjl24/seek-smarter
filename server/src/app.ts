@@ -34,9 +34,13 @@ import { seekUrl } from "./lib/jobUrl.js";
 import { scrapeSeek } from "./lib/seekScrape.js";
 import { scoreJob } from "./lib/scoreJob.js";
 import { tailorResume, coverLetter } from "./lib/tailorDrafts.js";
-import { runPipeline } from "./lib/pipeline.js";
 import { loadJobDecisionTrail, loadLatestTrace } from "./lib/runTrace.js";
-import { getAgentRunStatus, startAgentRun } from "./lib/agentRun.js";
+import {
+  getAgentRunStatus,
+  RunInProgressError,
+  runExclusive,
+  startAgentRun,
+} from "./lib/agentRun.js";
 import { getIntegrationsHealth } from "./lib/integrationsHealth.js";
 import { ensureOwnerDefaults } from "./lib/ownerDefaults.js";
 import { rescheduleCron } from "./cron.js";
@@ -730,7 +734,15 @@ export function createApp({
   });
   app.post("/api/pipeline/run", async (c) => {
     const b = await c.req.json().catch(() => ({}));
-    return c.json(await runPipeline(db, config, c.get("user").id, !!b.force));
+    try {
+      return c.json(
+        await runExclusive(db, config, c.get("user").id, !!b.force),
+      );
+    } catch (error) {
+      if (error instanceof RunInProgressError)
+        return c.json({ error: error.message }, 409);
+      throw error;
+    }
   });
 
   const hydrateBriefing = (row: any) => {
