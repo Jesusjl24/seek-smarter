@@ -21,6 +21,7 @@ Verified against the code on `main` (0ad036e):
 - Resume and cover-letter drafting exists but is off by default. When enabled, the pipeline drafts at most three A-grade packages per run and leaves them pending. It never applies.
 - Token-auth agent API can start a run, read status, the latest briefing, matches, the latest trace, preferences, and post job feedback.
 - Integrations health is exposed at `GET /api/health/integrations`.
+- API hardening (G15): request bodies can only write real, non-ownership columns; job ownership is checked on matches, artifacts, documents, and packages; package approval is read from the database; statuses are validated; only the owner (first) account can change the schedule; security headers are on; failed logins are limited (10 per email, 30 per IP, per 15 minutes); uploads only render inline for PDF and text. Saving the Career Profile works again (it used to fail with a SQLite bind error because the drafts switch was sent as a boolean).
 
 ## Scheduled runs are paused
 

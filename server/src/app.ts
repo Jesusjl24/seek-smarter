@@ -1,8 +1,11 @@
 import fs from "node:fs";
-import { createHash, randomUUID } from "node:crypto";
+import path from "node:path";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type Database from "better-sqlite3";
-import { Hono } from "hono";
+import cron from "node-cron";
+import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
+import { secureHeaders } from "hono/secure-headers";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import {
   hashPassword,
@@ -37,8 +40,15 @@ import { getAgentRunStatus, startAgentRun } from "./lib/agentRun.js";
 import { getIntegrationsHealth } from "./lib/integrationsHealth.js";
 import { ensureOwnerDefaults } from "./lib/ownerDefaults.js";
 import { rescheduleCron } from "./cron.js";
+import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
+import { LoginLimiter } from "./lib/loginLimiter.js";
 
-export type AppEnv = { Variables: { user: { id: string; email: string } } };
+export type AppEnv = {
+  Variables: {
+    user: { id: string; email: string };
+    agentUserId: string | undefined;
+  };
+};
 const now = () => new Date().toISOString();
 const uuid = () => randomUUID();
 const arrays = new Set([
@@ -59,9 +69,29 @@ const arrays = new Set([
   "industries",
 ]);
 const encode = (key: string, value: any) =>
-  arrays.has(key) || (typeof value === "object" && value !== null)
-    ? JSON.stringify(value)
-    : value;
+  typeof value === "boolean"
+    ? Number(value)
+    : arrays.has(key) || (typeof value === "object" && value !== null)
+      ? JSON.stringify(value)
+      : value;
+/**
+ * Serve an uploaded file. Only PDFs and plain text render inline; everything else
+ * downloads, so an uploaded HTML or SVG file can never run script on this origin.
+ */
+const fileResponse = (file: string) => {
+  const ext = path.extname(file).toLowerCase();
+  const inline: Record<string, string> = {
+    ".pdf": "application/pdf",
+    ".txt": "text/plain; charset=utf-8",
+  };
+  return new Response(fs.readFileSync(file), {
+    headers: {
+      "content-type": inline[ext] || "application/octet-stream",
+      "content-disposition": inline[ext] ? "inline" : "attachment",
+      "x-content-type-options": "nosniff",
+    },
+  });
+};
 const selectRows = (db: Database.Database, sql: string, ...args: any[]) =>
   db
     .prepare(sql)
@@ -113,7 +143,52 @@ export function createApp({
     bindAgentUser(users[0].id);
     return { userId: users[0].id };
   };
+  const agentTokenDigest = createHash("sha256").update(agentToken).digest();
+  const agentTokenMatches = (supplied: string | undefined) =>
+    !!supplied &&
+    timingSafeEqual(
+      createHash("sha256").update(supplied).digest(),
+      agentTokenDigest,
+    );
+  /** The oldest account owns app-wide settings such as the schedule. */
+  const isOwner = (userId: string) =>
+    (
+      db
+        .prepare("SELECT id FROM users ORDER BY created_at, rowid LIMIT 1")
+        .get() as { id: string } | undefined
+    )?.id === userId;
+  const jobOwned = (userId: string, jobId: string | null | undefined) =>
+    !!jobId &&
+    !!db
+      .prepare("SELECT 1 FROM jobs WHERE id=? AND user_id=?")
+      .get(jobId, userId);
+  const loginLimiter = new LoginLimiter(10);
+  const ipLimiter = new LoginLimiter(30);
+  const clientIp = (c: Context<AppEnv>) =>
+    String(c.req.header("x-forwarded-for") || "")
+      .split(",")[0]
+      .trim() || "local";
+
+  app.use(
+    "*",
+    secureHeaders({
+      // The SPA is served from the same origin; keep embedding to that origin only.
+      xFrameOptions: "SAMEORIGIN",
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
   app.use("/api/*", cors({ origin: config.corsOrigin, credentials: true }));
+  app.use("/api/agent/*", async (c, next) => {
+    const supplied =
+      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
+      c.req.header("x-agent-token");
+    if (!agentTokenMatches(supplied))
+      return c.json({ error: "Unauthorized" }, 401);
+    const resolved = resolveAgentUser();
+    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    c.set("agentUserId", resolved.userId);
+    return next();
+  });
   app.onError((error, c) => {
     console.error(error);
     if (error instanceof AIUnavailableError)
@@ -164,15 +239,35 @@ export function createApp({
     return c.json({ user }, 201);
   });
   app.post("/api/auth/login", async (c) => {
-    const body = await c.req.json();
+    const body = await c.req.json().catch(() => ({}));
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
+    const emailKey = [`email:${email}`],
+      ipKey = [`ip:${clientIp(c)}`];
+    const wait = Math.max(
+      loginLimiter.retryAfter(emailKey),
+      ipLimiter.retryAfter(ipKey),
+    );
+    if (wait) {
+      c.header("retry-after", String(wait));
+      return c.json(
+        { error: "Too many failed sign-in attempts. Try again later." },
+        429,
+      );
+    }
     const row = db
       .prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE")
-      .get(String(body.email || "").trim()) as any;
+      .get(email) as any;
     if (
       !row ||
       !(await verifyPassword(String(body.password || ""), row.password_hash))
-    )
+    ) {
+      loginLimiter.fail(emailKey);
+      ipLimiter.fail(ipKey);
       return c.json({ error: "Invalid email or password" }, 401);
+    }
+    loginLimiter.succeed(emailKey);
     const user = { id: row.id, email: row.email };
     setCookie(c, "ss_session", await createToken(user, config.jwtSecret), {
       httpOnly: true,
@@ -209,6 +304,9 @@ export function createApp({
   app.delete("/api/auth/account", (c) => {
     const u = c.get("user").id;
     db.prepare("DELETE FROM users WHERE id=?").run(u);
+    const userDir = path.resolve(config.uploadDir, u);
+    if (userDir.startsWith(path.resolve(config.uploadDir) + path.sep))
+      fs.rmSync(userDir, { recursive: true, force: true });
     deleteCookie(c, "ss_session", {
       path: "/",
       secure: config.secureCookies,
@@ -230,7 +328,7 @@ export function createApp({
       const file = resolveOwnedFile(config.uploadDir, user.id, relative);
       if (!file || !fs.existsSync(file))
         return c.json({ error: "Not found" }, 404);
-      return new Response(fs.readFileSync(file));
+      return fileResponse(file);
     } catch {
       return c.json({ error: "Unauthorized" }, 401);
     }
@@ -332,7 +430,9 @@ export function createApp({
   app.post("/api/jobs/status-bulk", async (c) => {
     const u = c.get("user").id,
       { jobIds, status } = await c.req.json();
-    if (!jobIds?.length) return c.json({ ok: true });
+    if (!PIPELINE_STATUSES.has(status))
+      return c.json({ error: "Unknown status" }, 400);
+    if (!Array.isArray(jobIds) || !jobIds.length) return c.json({ ok: true });
     db.prepare(
       `UPDATE jobs SET pipeline_status=?,updated_at=? WHERE user_id=? AND id IN (${jobIds.map(() => "?").join(",")})`,
     ).run(status, now(), u, ...jobIds);
@@ -340,6 +440,8 @@ export function createApp({
   });
   app.post("/api/jobs/:id/status", async (c) => {
     const { status } = await c.req.json();
+    if (!PIPELINE_STATUSES.has(status))
+      return c.json({ error: "Unknown status" }, 400);
     db.prepare(
       "UPDATE jobs SET pipeline_status=?,updated_at=?,auto_hidden_at=CASE WHEN ?='inbox' THEN NULL ELSE auto_hidden_at END,triage_source=CASE WHEN ?='inbox' THEN 'manual' ELSE triage_source END WHERE id=? AND user_id=?",
     ).run(status, now(), status, status, c.req.param("id"), c.get("user").id);
@@ -376,14 +478,21 @@ export function createApp({
   );
   app.post("/api/jobs/:id/match", async (c) => {
     const b = await c.req.json(),
-      u = c.get("user").id,
-      row = {
-        id: uuid(),
-        user_id: u,
-        ...b,
-        job_id: c.req.param("id"),
-        scored_at: now(),
-      };
+      u = c.get("user").id;
+    if (!jobOwned(u, c.req.param("id")))
+      return c.json({ error: "Not found" }, 404);
+    const row = {
+      ...pickWritable(db, "job_matches", b, [
+        "id",
+        "user_id",
+        "job_id",
+        "scored_at",
+      ]),
+      id: uuid(),
+      user_id: u,
+      job_id: c.req.param("id"),
+      scored_at: now(),
+    };
     const keys = Object.keys(row);
     db.prepare(
       `INSERT INTO job_matches(${keys.join(",")}) VALUES(${keys.map(() => "?").join(",")}) ON CONFLICT(user_id,job_id,resume_profile_id) DO UPDATE SET match_score=excluded.match_score,recommendation=excluded.recommendation,reasoning=excluded.reasoning,scored_at=excluded.scored_at`,
@@ -420,17 +529,19 @@ export function createApp({
   });
   app.post("/api/jobs/:id/artifacts", async (c) => {
     const u = c.get("user").id,
-      b = await c.req.json(),
-      row = {
-        id: uuid(),
-        user_id: u,
-        job_id: c.req.param("id"),
-        artifact_type: b.artifact_type,
-        content: JSON.stringify(b.content),
-        agent: b.agent,
-        version: b.version,
-        created_at: now(),
-      };
+      b = await c.req.json();
+    if (!jobOwned(u, c.req.param("id")))
+      return c.json({ error: "Not found" }, 404);
+    const row = {
+      id: uuid(),
+      user_id: u,
+      job_id: c.req.param("id"),
+      artifact_type: b.artifact_type,
+      content: JSON.stringify(b.content),
+      agent: b.agent,
+      version: b.version,
+      created_at: now(),
+    };
     db.prepare(
       `INSERT INTO job_artifacts(${Object.keys(row)}) VALUES(${Object.keys(row).map(() => "?")})`,
     ).run(...Object.values(row));
@@ -474,7 +585,16 @@ export function createApp({
       )
     )
       return c.json({ error: "Invalid score policy" }, 400);
-    const row = { ...b, user_id: u, created_at: now(), updated_at: now() };
+    const row: Record<string, any> = {
+      ...pickWritable(db, "candidate_preferences", b, [
+        "user_id",
+        "created_at",
+        "updated_at",
+      ]),
+      user_id: u,
+      created_at: now(),
+      updated_at: now(),
+    };
     const keys = Object.keys(row);
     db.prepare(
       `INSERT INTO candidate_preferences(${keys.join(",")}) VALUES(${keys.map(() => "?").join(",")}) ON CONFLICT(user_id) DO UPDATE SET ${keys
@@ -518,8 +638,17 @@ export function createApp({
     const existing = db
         .prepare("SELECT id FROM resume_profile WHERE user_id=?")
         .get(u) as any,
-      row = { ...b, id: existing?.id || uuid(), user_id: u, updated_at: now() };
-    delete row.created_at;
+      row: Record<string, any> = {
+        ...pickWritable(db, "resume_profile", b, [
+          "id",
+          "user_id",
+          "updated_at",
+          "created_at",
+        ]),
+        id: existing?.id || uuid(),
+        user_id: u,
+        updated_at: now(),
+      };
     const keys = Object.keys(row);
     db.prepare(
       `INSERT INTO resume_profile(${keys.join(",")}) VALUES(${keys.map(() => "?").join(",")}) ON CONFLICT(user_id) DO UPDATE SET ${keys
@@ -549,7 +678,7 @@ export function createApp({
       file = resolveOwnedFile(config.uploadDir, c.get("user").id, p);
     if (!file || !fs.existsSync(file))
       return c.json({ error: "Not found" }, 404);
-    return new Response(fs.readFileSync(file));
+    return fileResponse(file);
   });
   app.delete("/api/resume", (c) => {
     const result = deleteResumeUpload(
@@ -737,7 +866,27 @@ export function createApp({
     }),
   );
   app.put("/api/settings/schedule", async (c) => {
+    if (!isOwner(c.get("user").id))
+      return c.json(
+        { error: "Only the owner account can change the run schedule" },
+        403,
+      );
     const b = await c.req.json();
+    if (
+      b.pipeline_cron &&
+      String(b.pipeline_cron).toLowerCase() !== "off" &&
+      !cron.validate(String(b.pipeline_cron))
+    )
+      return c.json({ error: "Invalid cron expression" }, 400);
+    if (b.pipeline_timezone) {
+      try {
+        new Intl.DateTimeFormat("en-AU", {
+          timeZone: String(b.pipeline_timezone),
+        });
+      } catch {
+        return c.json({ error: "Unknown timezone" }, 400);
+      }
+    }
     for (const [key, value] of [
       ["pipeline_cron", b.pipeline_cron],
       ["pipeline_timezone", b.pipeline_timezone],
@@ -808,8 +957,12 @@ export function createApp({
   });
   app.post("/api/documents/generate", async (c) => {
     const u = c.get("user").id,
-      b = await c.req.json(),
-      hash = createHash("sha256")
+      b = await c.req.json();
+    if (b.job_id && !jobOwned(u, b.job_id))
+      return c.json({ error: "Not found" }, 404);
+    if (!["resume", "cover_letter"].includes(b.document_type))
+      return c.json({ error: "Unknown document type" }, 400);
+    const hash = createHash("sha256")
         .update(JSON.stringify(b.content))
         .digest("hex"),
       n = (
@@ -875,9 +1028,23 @@ export function createApp({
     });
   app.post("/api/documents/package", async (c) => {
     const u = c.get("user").id,
-      b = await c.req.json(),
-      resume = b.resumeRevision || null,
-      letter = b.coverLetterRevision || null;
+      b = await c.req.json();
+    if (!jobOwned(u, b.jobId)) return c.json({ error: "Not found" }, 404);
+    // Read each revision from the database; never trust approval state sent by the browser.
+    const loadRevision = (id: unknown, type: string) =>
+      id
+        ? ((db
+            .prepare(
+              "SELECT * FROM document_revisions WHERE id=? AND user_id=? AND (job_id=? OR job_id IS NULL) AND document_type=?",
+            )
+            .get(String(id), u, b.jobId, type) as
+            | Record<string, unknown>
+            | undefined) ?? false)
+        : null;
+    const resume = loadRevision(b.resumeRevision?.id, "resume"),
+      letter = loadRevision(b.coverLetterRevision?.id, "cover_letter");
+    if (resume === false || letter === false)
+      return c.json({ error: "Revision not found" }, 404);
     if ([resume, letter].some((r) => r && r.approval_status !== "approved"))
       return c.json({ error: "Only approved revisions can be attached" }, 400);
     const hash = createHash("sha256")
@@ -964,13 +1131,7 @@ export function createApp({
     }),
   );
   app.get("/api/agent/matches", (c) => {
-    const supplied =
-      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
-      c.req.header("x-agent-token");
-    if (!supplied || supplied !== agentToken)
-      return c.json({ error: "Unauthorized" }, 401);
-    const resolved = resolveAgentUser();
-    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    const resolved = { userId: c.get("agentUserId") };
     const since = c.req.query("since") || "1970-01-01T00:00:00.000Z",
       min = c.req.query("min_grade") || "B",
       grades = min === "A" ? ["A"] : ["A", "B"];
@@ -994,13 +1155,7 @@ export function createApp({
     });
   });
   app.get("/api/agent/briefing/latest", (c) => {
-    const supplied =
-      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
-      c.req.header("x-agent-token");
-    if (!supplied || supplied !== agentToken)
-      return c.json({ error: "Unauthorized" }, 401);
-    const resolved = resolveAgentUser();
-    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    const resolved = { userId: c.get("agentUserId") };
     if (!resolved.userId)
       return c.json({
         schema_version: "1.0",
@@ -1033,13 +1188,7 @@ export function createApp({
     });
   });
   app.post("/api/agent/run", async (c) => {
-    const supplied =
-      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
-      c.req.header("x-agent-token");
-    if (!supplied || supplied !== agentToken)
-      return c.json({ error: "Unauthorized" }, 401);
-    const resolved = resolveAgentUser();
-    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    const resolved = { userId: c.get("agentUserId") };
     if (!resolved.userId)
       return c.json({ error: "No user is bound to the agent token" }, 409);
     const b = await c.req.json().catch(() => ({}));
@@ -1047,13 +1196,7 @@ export function createApp({
     return c.json(result.body, result.status);
   });
   app.get("/api/agent/run/status", (c) => {
-    const supplied =
-      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
-      c.req.header("x-agent-token");
-    if (!supplied || supplied !== agentToken)
-      return c.json({ error: "Unauthorized" }, 401);
-    const resolved = resolveAgentUser();
-    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    const resolved = { userId: c.get("agentUserId") };
     if (!resolved.userId)
       return c.json({ error: "No user is bound to the agent token" }, 409);
     return c.json({
@@ -1062,26 +1205,14 @@ export function createApp({
     });
   });
   app.get("/api/agent/runs/latest/trace", (c) => {
-    const supplied =
-      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
-      c.req.header("x-agent-token");
-    if (!supplied || supplied !== agentToken)
-      return c.json({ error: "Unauthorized" }, 401);
-    const resolved = resolveAgentUser();
-    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    const resolved = { userId: c.get("agentUserId") };
     if (!resolved.userId)
       return c.json({ error: "No user is bound to the agent token" }, 409);
     const trace = loadLatestTrace(db, resolved.userId);
     return c.json({ schema_version: "1.0", trace });
   });
   app.post("/api/agent/jobs/:id/feedback", async (c) => {
-    const supplied =
-      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
-      c.req.header("x-agent-token");
-    if (!supplied || supplied !== agentToken)
-      return c.json({ error: "Unauthorized" }, 401);
-    const resolved = resolveAgentUser();
-    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    const resolved = { userId: c.get("agentUserId") };
     if (!resolved.userId)
       return c.json({ error: "No user is bound to the agent token" }, 409);
     const result = recordJobFeedback(
@@ -1095,13 +1226,7 @@ export function createApp({
       : c.json({ error: result.error }, result.status as 400 | 404);
   });
   app.get("/api/agent/preferences", (c) => {
-    const supplied =
-      c.req.header("authorization")?.replace(/^Bearer\s+/i, "") ||
-      c.req.header("x-agent-token");
-    if (!supplied || supplied !== agentToken)
-      return c.json({ error: "Unauthorized" }, 401);
-    const resolved = resolveAgentUser();
-    if (resolved.error) return c.json({ error: resolved.error }, 409);
+    const resolved = { userId: c.get("agentUserId") };
     if (!resolved.userId)
       return c.json({ error: "No user is bound to the agent token" }, 409);
     return c.json({

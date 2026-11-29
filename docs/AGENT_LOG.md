@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 18:30 AEDT — Claude
+Closed the G15 API holes: column allowlists, no cross-user match writes, ownership checks, DB-backed package approval, status and schedule validation, owner-only schedule, security headers, login rate limit, one timing-safe agent-token middleware. Fixed Career Profile saves failing on a boolean bind. Gap: G15 (done).
+Proof: new `server/test/security.test.ts` (8 tests); npm test: 102 passed; build OK.
+
 ## 2026-11-29 17:50 AEDT — Claude
 Reformatted `server/src/app.ts` with Prettier so later security fixes are reviewable; no behaviour change. Gap: G15 (prep).
 Proof: server vitest: 45 passed.
