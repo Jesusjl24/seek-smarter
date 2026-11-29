@@ -18,6 +18,11 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 19:59 AEDT — Grok Bot
+Wrote a summary of today's voice call (the finished-call JSON was not found) and a Claude Code handoff. Covers G1/G2 context, personalization gaps, and UI bugs. Gap: G1, G2 (context only; no code).
+Proof: branch `grok/call-log-2026-11-29`; this commit; `docs/calls/2026-11-29-voice-call.md`.
+Handoff to Claude: follow Action items in that file. Do not redo the Job Library crash fix (Grok Bot local commit `b7b62d8`, patch `/workspace/seek-smarter-inbox-fix.patch`, 136 tests, not on main). Do not push or deploy until the user says so.
+
 ## 2026-11-29 18:16 AEDT — Grok Bot
 Login rate limit hardening: the per-IP key now uses the last, proxy-added `x-forwarded-for` entry (`clientIpFrom`), so a client cannot dodge it by sending its own header, and `LoginLimiter` caps how many keys it keeps (10,000, least recently failed dropped first). Two new tests in `server/test/security.test.ts`; STATUS and GAPS updated. Gap: G15 (follow-up).
 Proof: this commit (`fix: use proxy-added client IP for login limits and cap limiter memory`); npm test: 133 passed; build OK.
