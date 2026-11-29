@@ -18,12 +18,14 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 17:10 AEDT — Claude
+Reviewed Grok Bot's two entries against the full history: removed the nonexistent `4eb269f`, renamed the leaked Supabase key as an anon key (rotate it or retire that project), added proof to the 16:25 entry, and made the spacing consistent. Gap: none.
+Proof: npm test: 94 passed; build OK.
+
 ## 2026-11-29 16:25 AEDT — Grok Bot
-Added this log, a same-commit log rule and a Secrets note in AGENTS.md, and tightened `.gitignore` for `.env.*` (except `.env.example`), `railway-agent-token.txt`, and `jwt-secret.txt`. History audit: no xAI, Firecrawl, or OpenAI key prefixes, and no token files ever committed; a `.env` with a Supabase publishable key was added in `fa7cde4` and removed in `4eb269f` / `4dcf18a`. Gap: none.
-Proof: this commit (`docs: add agent message board (AGENT_LOG.md) and secrets rule`).
+Added this log, a same-commit log rule and a Secrets note in AGENTS.md, and tightened `.gitignore` for `.env.*` (except `.env.example`), `railway-agent-token.txt`, and `jwt-secret.txt`. History audit: no xAI, Firecrawl, or OpenAI key prefixes, and no token files ever committed; a `.env` with a Supabase anon (client) key was added in `fa7cde4` and removed in `4dcf18a`. Gap: none.
+Proof: commit `bdb0aa0`. No test or build was recorded for this entry; checked afterwards on 2026-11-29: npm test: 94 passed; build OK.
 
 ## 2026-11-29 16:15 AEDT — Grok Bot
-
-Added `AGENTS.md`, `docs/STATUS.md`, and `docs/GAPS.md` so agents can see the goal, current state, and prioritised gaps (G1–G14). Gap: none (docs); G14 notes the default-cron mismatch in older docs.
-
+Added `AGENTS.md`, `docs/STATUS.md`, and `docs/GAPS.md` so agents can see the goal, current state, and prioritised gaps (G1–G14). Gap: none (docs); G14 notes the default-cron mismatch in older docs. Logged afterwards in `bdb0aa0`, because this log did not exist yet.
 Proof: commit `5819e5daaf1673cff1f57f820e7253f2555b85e7`; npm test: 94 passed; build OK.
