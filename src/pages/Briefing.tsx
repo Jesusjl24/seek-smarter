@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchSetupStatus, type SetupStatus } from "@/lib/api/briefings";
 import { fetchPipelineCounts } from "@/lib/api/jobs";
+import { emptyPicksMessage } from "@/lib/briefing";
 import {
   SetupChecklist,
   scheduleSentence,
@@ -270,10 +271,11 @@ export default function Briefing() {
           ))
         ) : (
           <p className="rounded-lg border p-4 text-sm text-muted-foreground">
-            No A-grade roles in this run. That’s time saved.
+            {emptyPicksMessage(briefing.stats)}
           </p>
         )}
       </section>
+      {briefing.worth_a_look.length > 0 && (
       <Collapsible>
         <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between border-b text-left font-semibold">
           Worth a look ({briefing.worth_a_look.length})
@@ -285,6 +287,7 @@ export default function Briefing() {
           ))}
         </CollapsibleContent>
       </Collapsible>
+      )}
       <Collapsible>
         <CollapsibleTrigger className="flex min-h-11 w-full items-center justify-between border-b text-left font-semibold">
           Filtered out ({briefing.stats.filtered_out || 0})

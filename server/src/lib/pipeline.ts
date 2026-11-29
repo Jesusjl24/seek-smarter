@@ -336,6 +336,15 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
 
 const reasonLabels: Record<string,string> = { below_salary: "below your salary floor", contract: "contract or temporary", title: "excluded title", industry: "excluded industry", weak_fit: "a weaker fit" };
 
+/** Join reasons as separate sentences: "A. B." rather than "A B". */
+export function asSentences(reasons: string[]): string {
+  return reasons
+    .map((r) => r.trim())
+    .filter(Boolean)
+    .map((r) => r[0].toUpperCase() + r.slice(1) + (/[.!?]$/.test(r) ? "" : "."))
+    .join(" ");
+}
+
 export function formatBriefingSummary(stats: { scanned: number; worth_your_time: number; filtered_out: number }, filteredCounts: Record<string, number>, reasons: string[]): string {
   const why = uniqueSanitizedReasons(reasons);
   if (stats.scanned === 0 && why.length) return `Nothing was added to this briefing: ${why.join("; ")}.`;
@@ -348,7 +357,7 @@ export function formatBriefingSummary(stats: { scanned: number; worth_your_time:
     const breakdown = Object.entries(filteredCounts).map(([key, value]) => `${value} ${reasonLabels[key] || key}`).join(", ");
     parts.push(`${stats.filtered_out} ${stats.filtered_out === 1 ? "was" : "were"} filtered out${breakdown ? ` (${breakdown})` : ""}.`);
   }
-  if (why.length) parts.push(why.join(" "));
+  if (why.length) parts.push(asSentences(why));
   return parts.join(" ");
 }
 

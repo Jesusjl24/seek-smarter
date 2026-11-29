@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 23:46 AEDT — Claude
+Fixed the small bugs from the 29 Nov call (G24): company shown as "Location", salary cut at "per", empty "Worth a look (0)", misleading "time saved", and run-on reasons. Grok's Job Library crash fix is still unpushed and was not redone. Gap: G24 (done).
+Proof: new tests `server/test/g24-bugs.test.ts`, `src/test/briefing-wording.test.ts`; npm test: 221 passed; build OK; eslint on touched files: 0 errors.
+
 ## 2026-11-29 23:15 AEDT — Claude
 V2 phase 5 (G23): floating agent chat with switcher, context banner, quick prompts, and "Discuss with Agent" handoff; `POST /api/agent-chat` (workspace snapshot, tone, AI with command-parser fallback); whitelisted actions applied only on the user's tap (`/api/agent-chat/apply`); BYO Agent hub with token-API guide and last-used tracking. Checked in a local production build: a chat request proposed two changes, Apply saved them, and Home reloaded on its own. Gap: G23 (done). All five V2 phases are done on the branch.
 Proof: new tests `server/test/agent-chat.test.ts`, `src/test/agent-chat.test.tsx`; npm test: 214 passed; build OK; eslint on touched files: 0 errors.

@@ -33,6 +33,22 @@ export function descriptionFromMarkdown(markdown: string, maxLength = 12_000): s
     .slice(0, maxLength);
 }
 
+/**
+ * A salary amount or range with its unit. Longer units come first so "per annum"
+ * is never cut to "per", and "k" stays attached to the number ("$150k").
+ */
+/** An Australian city or state, used to spot location lines. */
+export const LOCATION_PATTERN = /\b(Sydney|Melbourne|Brisbane|Perth|Adelaide|Canberra|Hobart|Darwin|Gold Coast|Newcastle|Wollongong|Geelong|Townsville|Cairns|ACT|NSW|VIC|QLD|WA|SA|TAS|NT)(?:\s+CBD)?(?:\s*[,&]\s*[A-Za-z\s]+)?/i;
+
+/**
+ * A line that is only a place ("Sydney NSW (Hybrid)", "Parramatta, Sydney NSW",
+ * "Melbourne CBD"), as opposed to an employer that contains a place ("NSW Health",
+ * "Sydney Water").
+ */
+export const LOCATION_LINE = /^(?:(?:[A-Z][A-Za-z.'-]*\s?)+,\s*)?(?:(?:[A-Z][A-Za-z.'-]*\s)*(?:NSW|VIC|QLD|WA|SA|TAS|ACT|NT)|(?:Sydney|Melbourne|Brisbane|Perth|Adelaide|Canberra|Hobart|Darwin|Gold Coast)(?:\s+CBD)?)(?:\s*\((?:Hybrid|Remote|On-?site)\))?$|^(?:Remote|Work from home)(?:\s*\(.*\))?$/;
+
+export const SALARY_PATTERN = /\$\s?[\d,]+(?:\.\d+)?k?(?:\s*(?:[-–]|to)\s*\$?\s?[\d,]+(?:\.\d+)?k?)?(?:\s*(?:\+\s*super(?:annuation)?|plus super|inc(?:l\.?|luding)? super))?(?:\s*(?:per annum|per year|per hour|per day|p\.a\.|pa\b|p\.?h\.?|annually|yearly|an hour|a year))?(?:\s*(?:\+\s*super(?:annuation)?|plus super|inc(?:l\.?|luding)? super))?/i;
+
 export function parseJobDetailPage(jobId: string, markdown: string): ScrapedJob | null {
   const lines = markdown.split("\n").map((line) => line.trim()).filter(Boolean);
   let title = "";
@@ -51,14 +67,14 @@ export function parseJobDetailPage(jobId: string, markdown: string): ScrapedJob 
       continue;
     }
     if (!company && title && clean.length > 1 && clean.length < 100) {
-      const skip = ["Apply", "Save", "Share", "Back", "Search", "Sign in", "Create", "Posted", "ago", "jobs", "Filter", "Sort", "More", "About", "Benefits", "Requirements", "Responsibilities", "Description", "Full details", "Job details", "How to apply", "Contact"];
-      if (!skip.some((value) => clean.toLowerCase().includes(value.toLowerCase())) && /^[A-Z]/.test(clean) && !/^\d/.test(clean) && !clean.includes("http")) {
+      const skip = ["Apply", "Save", "Share", "Back", "Search", "Sign in", "Create", "Posted", "ago", "jobs", "Filter", "Sort", "More", "About", "Benefits", "Requirements", "Responsibilities", "Description", "Full details", "Job details", "How to apply", "Contact", "Location", "Salary", "Work type", "Classification", "Company", "Industry", "Job type", "Report this job", "Be careful", "Quick apply"];
+      if (!skip.some((value) => clean.toLowerCase().includes(value.toLowerCase())) && !LOCATION_LINE.test(clean) && !SALARY_PATTERN.test(clean) && /^[A-Z]/.test(clean) && !/^\d/.test(clean) && !clean.includes("http")) {
         company = clean;
         continue;
       }
     }
-    if (!location) location = line.match(/\b(Sydney|Melbourne|Brisbane|Perth|Adelaide|Canberra|Hobart|Darwin|Gold Coast|Newcastle|Wollongong|Geelong|Townsville|Cairns|ACT|NSW|VIC|QLD|WA|SA|TAS|NT)(?:\s+CBD)?(?:\s*[,&]\s*[A-Za-z\s]+)?/i)?.[0]?.trim() ?? "";
-    if (!salary_range) salary_range = line.match(/\$[\d,]+(?:\s*[-–]\s*\$?[\d,]+)?(?:\s*(?:per|p\.?a\.?|annually|yearly|pa|k|per annum|per year))?/i)?.[0]?.trim();
+    if (!location) location = line.match(LOCATION_PATTERN)?.[0]?.trim() ?? "";
+    if (!salary_range) salary_range = line.match(SALARY_PATTERN)?.[0]?.trim();
     if (!work_type) work_type = line.match(/\b(Full[- ]?time|Part[- ]?time|Contract|Casual|Temporary|Permanent)\b/i)?.[0];
     if (!work_arrangement) work_arrangement = line.match(/\b(Remote|Hybrid|On[- ]?site|Work from home|WFH|Flexible)\b/i)?.[0];
     if (!date_posted) date_posted = line.match(/(?:Posted\s+)?(\d+[dh]?\s*(?:day|hour|minute)s?\s*ago|Just posted|Today|Yesterday|\d+[dh]\s*ago)/i)?.[1];

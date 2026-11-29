@@ -53,3 +53,7 @@ One entry per V2 phase (also logged in `docs/AGENT_LOG.md`). Plan: `docs/proposa
 
 ### V2 status
 All five phases are built and pushed to branch `ccr-12a9546a-jhy1y6`. Not merged to `main` and not deployed. Still open: Grok's Job Library crash fix (unpushed), user actions G1 (resume) and G2 (resume schedule), and the four-area navigation consolidation from the proposal (old pages are still reachable alongside the new ones).
+
+### Follow-up: call bugs (2026-11-29 23:46 AEDT), done
+- G24: scraper company and salary parsing (`server/src/lib/seekEnrich.ts`), honest empty-picks text (`src/lib/briefing.ts`), hidden empty section, sentence-joined reasons (`asSentences` in `server/src/lib/pipeline.ts`).
+- Checks: npm test 221 passed; npm run build OK; eslint on touched files 0 errors.

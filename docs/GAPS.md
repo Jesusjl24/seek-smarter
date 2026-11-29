@@ -36,6 +36,7 @@ These came from reading the repo, not from the product backlog above.
 | G21 | V2 phase 3: sources are hard-wired to SEEK. | The user wants SEEK now and other sites (for example Indeed) later. | A `SourceAdapter` registry with SEEK as the first adapter, per-user source settings, and a Sources panel where new sites can be added as "not active yet". | Claude | planned |
 | G22 | V2 phase 4: no market insights. | "Not market-aware" was one of the user's four complaints. | Insights from stored jobs (salary bands, demand, skills) with sample sizes, tone-aware takeaways, bookmarks, and a Home preview strip. | Claude | planned |
 | G23 | V2 phase 5: no in-app agent chat. | The user wants to talk to the agent and have it adjust settings. | A floating chat that proposes whitelisted changes the user confirms, plus a BYO Agent hub. | Claude | planned |
+| G24 | Small bugs from the 29 Nov call: a company shown as "Location", salary text cut off at "per", an empty "Worth a look (0)" section, "That's time saved" when grading was skipped, and run-on reasons in briefing and trace summaries. | They make the app feel buggy and untrustworthy. | Scraper skips SEEK field labels and keeps full salary text; empty sections are hidden; the empty-picks message says why; reasons read as separate sentences; all covered by tests. | Claude | done |
 
 ## Suggested build order for the prototype
 
