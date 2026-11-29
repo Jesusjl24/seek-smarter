@@ -16,6 +16,7 @@ import Documents from "./pages/Documents";
 import AssistantActivity from "./pages/AssistantActivity";
 
 import Shortlist from "./pages/Shortlist";
+import Applications from "./pages/Applications";
 import NotAFit from "./pages/NotAFit";
 import AILab from "./pages/AILab";
 import Settings from "./pages/Settings";
@@ -55,6 +56,7 @@ const App = () => (
                 <Route path="/inbox" element={<Inbox />} />
 
                 <Route path="/shortlist" element={<Shortlist />} />
+                <Route path="/applications" element={<Applications />} />
                 <Route path="/not-a-fit" element={<NotAFit />} />
                 <Route path="/ai-lab" element={<AILab />} />
                 <Route path="/settings" element={<Settings />} />

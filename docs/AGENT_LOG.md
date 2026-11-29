@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 21:00 AEDT — Claude
+Built application tracking (G7): applied and follow-up dates, a history of stage changes and notes, a new Applications page with due follow-ups first, a sidebar count, a briefing nudge, and `follow_ups_due` on the agent briefing. Migration 0006. Checked in a local production build with Playwright (desktop and 390px mobile, no overflow). Gap: G7 (done).
+Proof: new `server/test/applications.test.ts` (5 tests) and `src/test/applications.test.ts` (2 tests); npm test: 131 passed; build OK.
+
 ## 2026-11-29 20:00 AEDT — Claude
 New accounts no longer inherit the owner's profile: only the first account gets owner defaults, and the contract filter and SEEK full-time filter now follow each user's work types. Added `GET /api/setup-status` and a setup checklist on the briefing page. Gap: G11 (done); unblocks part of G8.
 Proof: new `server/test/accounts.test.ts` (5 tests) and `src/test/setup-checklist.test.tsx` (3 tests); npm test: 124 passed; build OK.

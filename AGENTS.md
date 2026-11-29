@@ -89,7 +89,7 @@ Send `Authorization: Bearer <token>` or `x-agent-token`. These bind to one user 
 
 - `POST /api/agent/run` — start a pipeline run. JSON body may include `{ "force": true }`. Returns 202 when started; 409 if a run is already in progress; 429 if the 5-minute cooldown is active.
 - `GET /api/agent/run/status` — idle, running, completed, or failed, plus a short summary when finished.
-- `GET /api/agent/briefing/latest` — latest briefing, recommendations, and SEEK links.
+- `GET /api/agent/briefing/latest` — latest briefing, recommendations, SEEK links, and `follow_ups_due` (applications to chase today).
 - `GET /api/agent/matches` — inbox/shortlist matches. Query: `since`, `min_grade` (`A` or `B`; `B` includes A and B).
 - `GET /api/agent/runs/latest/trace` — latest run timeline and decision trail.
 - `POST /api/agent/jobs/:id/feedback` — like/dislike (and related feedback) for learning.

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { localDate, recordStatusChange } from "./applications.js";
 import type Database from "better-sqlite3";
 import { chatJson } from "../ai.js";
 import type { Config } from "../config.js";
@@ -264,7 +265,7 @@ export function publicPreferenceProfile(db: Database.Database, userId: string) {
   };
 }
 
-export function recordJobFeedback(db: Database.Database, userId: string, jobId: string, body: { action: string; reason?: string | null; note?: string | null; chips?: unknown }) {
+export function recordJobFeedback(db: Database.Database, userId: string, jobId: string, body: { action: string; reason?: string | null; note?: string | null; chips?: unknown }, today = localDate()) {
   const action = String(body.action || "").trim();
   const workflow: Record<string, string> = { applied: "applied", not_for_me: "not_fit", save_for_later: "shortlist" };
   if (!workflow[action] && !TRAINING_ACTIONS.has(action)) return { ok: false as const, status: 400, error: "Invalid action" };
@@ -276,7 +277,9 @@ export function recordJobFeedback(db: Database.Database, userId: string, jobId: 
   db.prepare("INSERT INTO job_feedback(id,user_id,job_id,action,reason,note,chips,created_at) VALUES(?,?,?,?,?,?,?,?)")
     .run(randomUUID(), userId, jobId, action, reason, note, chips, now);
   if (workflow[action]) {
+    const previous = (db.prepare("SELECT pipeline_status FROM jobs WHERE id=? AND user_id=?").get(jobId, userId) as { pipeline_status: string }).pipeline_status;
     db.prepare("UPDATE jobs SET pipeline_status=?,triage_source='manual',updated_at=? WHERE id=? AND user_id=?").run(workflow[action], now, jobId, userId);
+    recordStatusChange(db, userId, jobId, previous, workflow[action], today);
   }
   return { ok: true as const, status: 200, action };
 }

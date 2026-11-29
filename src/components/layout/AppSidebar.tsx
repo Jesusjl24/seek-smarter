@@ -10,6 +10,7 @@ import {
   Sun,
   FileText,
   ListTree,
+  Send,
 } from "lucide-react";
 
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -45,7 +46,7 @@ type NavItem = {
   title: string;
   url: string;
   icon: typeof Inbox;
-  countKey: "inbox" | "shortlist" | "not_fit" | null;
+  countKey: "inbox" | "shortlist" | "not_fit" | "follow_ups_due" | null;
   testId?: string;
 };
 
@@ -69,6 +70,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { title: "Job library", url: "/inbox", icon: Inbox, countKey: "inbox" },
       { title: "Shortlist", url: "/shortlist", icon: Star, countKey: "shortlist" },
+      { title: "Applications", url: "/applications", icon: Send, countKey: "follow_ups_due", testId: "nav-applications" },
       { title: "Not a Fit", url: "/not-a-fit", icon: XCircle, countKey: "not_fit" },
     ],
   },
@@ -126,7 +128,7 @@ export function AppSidebar({ profile, onProfileUpdate, counts, isGuest, onExitGu
                       >
                         <item.icon className="h-4 w-4" />
                         <span className="flex-1">{item.title}</span>
-                        {item.countKey && counts[item.countKey] > 0 && (
+                        {item.countKey && (counts[item.countKey] ?? 0) > 0 && (
                           <Badge variant="secondary" className="text-xs px-2 py-0">
                             {counts[item.countKey]}
                           </Badge>

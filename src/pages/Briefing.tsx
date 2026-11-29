@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchSetupStatus, type SetupStatus } from "@/lib/api/briefings";
+import { fetchPipelineCounts } from "@/lib/api/jobs";
 import {
   SetupChecklist,
   scheduleSentence,
@@ -172,6 +173,7 @@ export default function Briefing() {
   const [briefing, setBriefing] = useState<any>(undefined);
   const [history, setHistory] = useState<any[]>([]);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
+  const [followUps, setFollowUps] = useState(0);
   const load = () => {
     if (isGuest()) {
       setBriefing(guestSample);
@@ -187,10 +189,14 @@ export default function Briefing() {
   };
   useEffect(() => {
     load().catch(() => setBriefing(null));
-    if (!isGuest())
+    if (!isGuest()) {
       fetchSetupStatus()
         .then(setSetup)
         .catch(() => setSetup(null));
+      fetchPipelineCounts()
+        .then((counts) => setFollowUps(counts.follow_ups_due || 0))
+        .catch(() => setFollowUps(0));
+    }
   }, []);
   if (briefing === undefined)
     return (
@@ -241,6 +247,20 @@ export default function Briefing() {
         )}
       </header>
       <SetupChecklist status={setup} />
+      {followUps > 0 && (
+        <Link
+          to="/applications"
+          className="flex min-h-11 items-center justify-between rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm font-medium hover:bg-primary/10"
+          data-testid="follow-ups-due"
+        >
+          <span>
+            {followUps === 1
+              ? "1 application is due a follow-up today."
+              : `${followUps} applications are due a follow-up today.`}
+          </span>
+          <span className="text-primary">Open Applications</span>
+        </Link>
+      )}
       <LearnedPreferencesPanel compact />
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Apply to these</h2>

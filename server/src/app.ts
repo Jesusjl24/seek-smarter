@@ -46,6 +46,17 @@ import { ensureAccountDefaults, isOwnerAccount } from "./lib/ownerDefaults.js";
 import { rescheduleCron, resolveSchedule } from "./cron.js";
 import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
 import { LoginLimiter } from "./lib/loginLimiter.js";
+import {
+  addDays,
+  addEvent,
+  DEFAULT_FOLLOW_UP_DAYS,
+  followUpsDue,
+  humanDate,
+  isIsoDate,
+  listEvents,
+  localDate,
+  recordStatusChange,
+} from "./lib/applications.js";
 
 export type AppEnv = {
   Variables: {
@@ -156,6 +167,7 @@ export function createApp({
     );
   /** The oldest account owns app-wide settings such as the schedule. */
   const isOwner = (userId: string) => isOwnerAccount(db, userId);
+  const today = () => localDate(config.pipelineCronTimezone);
   const jobOwned = (userId: string, jobId: string | null | undefined) =>
     !!jobId &&
     !!db
@@ -370,6 +382,7 @@ export function createApp({
       applied: 0,
       interview: 0,
       offer: 0,
+      follow_ups_due: followUpsDue(db, c.get("user").id, today()),
     };
     for (const r of rows) {
       if (["not_fit", "rejected", "withdrawn"].includes(r.pipeline_status))
@@ -432,18 +445,36 @@ export function createApp({
     if (!PIPELINE_STATUSES.has(status))
       return c.json({ error: "Unknown status" }, 400);
     if (!Array.isArray(jobIds) || !jobIds.length) return c.json({ ok: true });
-    db.prepare(
-      `UPDATE jobs SET pipeline_status=?,updated_at=? WHERE user_id=? AND id IN (${jobIds.map(() => "?").join(",")})`,
-    ).run(status, now(), u, ...jobIds);
+    const previous = db
+      .prepare(
+        `SELECT id,pipeline_status FROM jobs WHERE user_id=? AND id IN (${jobIds.map(() => "?").join(",")})`,
+      )
+      .all(u, ...jobIds) as Array<{ id: string; pipeline_status: string }>;
+    db.transaction(() => {
+      db.prepare(
+        `UPDATE jobs SET pipeline_status=?,updated_at=? WHERE user_id=? AND id IN (${jobIds.map(() => "?").join(",")})`,
+      ).run(status, now(), u, ...jobIds);
+      for (const job of previous)
+        recordStatusChange(db, u, job.id, job.pipeline_status, status, today());
+    })();
     return c.json({ ok: true });
   });
   app.post("/api/jobs/:id/status", async (c) => {
     const { status } = await c.req.json();
     if (!PIPELINE_STATUSES.has(status))
       return c.json({ error: "Unknown status" }, 400);
-    db.prepare(
-      "UPDATE jobs SET pipeline_status=?,updated_at=?,auto_hidden_at=CASE WHEN ?='inbox' THEN NULL ELSE auto_hidden_at END,triage_source=CASE WHEN ?='inbox' THEN 'manual' ELSE triage_source END WHERE id=? AND user_id=?",
-    ).run(status, now(), status, status, c.req.param("id"), c.get("user").id);
+    const u = c.get("user").id,
+      id = c.req.param("id");
+    const previous = db
+      .prepare("SELECT pipeline_status FROM jobs WHERE id=? AND user_id=?")
+      .get(id, u) as { pipeline_status: string } | undefined;
+    if (!previous) return c.json({ error: "Not found" }, 404);
+    db.transaction(() => {
+      db.prepare(
+        "UPDATE jobs SET pipeline_status=?,updated_at=?,auto_hidden_at=CASE WHEN ?='inbox' THEN NULL ELSE auto_hidden_at END,triage_source=CASE WHEN ?='inbox' THEN 'manual' ELSE triage_source END WHERE id=? AND user_id=?",
+      ).run(status, now(), status, status, id, u);
+      recordStatusChange(db, u, id, previous.pipeline_status, status, today());
+    })();
     return c.json({ ok: true });
   });
   app.patch("/api/jobs/:id/notes", async (c) => {
@@ -452,6 +483,89 @@ export function createApp({
       "UPDATE jobs SET notes=?,updated_at=? WHERE id=? AND user_id=?",
     ).run(notes, now(), c.req.param("id"), c.get("user").id);
     return c.json({ ok: true });
+  });
+  app.patch("/api/jobs/:id/tracking", async (c) => {
+    const u = c.get("user").id,
+      id = c.req.param("id"),
+      b = await c.req.json();
+    if (!jobOwned(u, id)) return c.json({ error: "Not found" }, 404);
+    const sets: string[] = [],
+      args: unknown[] = [];
+    for (const key of ["applied_at", "follow_up_at"] as const) {
+      if (!(key in b)) continue;
+      if (b[key] !== null && !isIsoDate(b[key]))
+        return c.json({ error: `${key} must be a YYYY-MM-DD date` }, 400);
+      sets.push(`${key}=?`);
+      args.push(b[key]);
+    }
+    if (sets.length)
+      db.prepare(
+        `UPDATE jobs SET ${sets.join(",")},updated_at=? WHERE id=? AND user_id=?`,
+      ).run(...args, now(), id, u);
+    if ("follow_up_at" in b)
+      addEvent(
+        db,
+        u,
+        id,
+        "follow_up_scheduled",
+        b.follow_up_at
+          ? `Follow up on ${humanDate(b.follow_up_at)}`
+          : "Follow-up cleared",
+      );
+    return c.json(
+      decodeRow(
+        db
+          .prepare(
+            "SELECT id,pipeline_status,applied_at,follow_up_at FROM jobs WHERE id=? AND user_id=?",
+          )
+          .get(id, u),
+      ),
+    );
+  });
+  app.get("/api/jobs/:id/events", (c) => {
+    const u = c.get("user").id,
+      id = c.req.param("id");
+    if (!jobOwned(u, id)) return c.json({ error: "Not found" }, 404);
+    return c.json(listEvents(db, u, id));
+  });
+  app.post("/api/jobs/:id/events", async (c) => {
+    const u = c.get("user").id,
+      id = c.req.param("id"),
+      b = await c.req.json();
+    if (!jobOwned(u, id)) return c.json({ error: "Not found" }, 404);
+    const note = String(b.note || "").trim();
+    if (!note) return c.json({ error: "Write a note first" }, 400);
+    addEvent(db, u, id, "note", note.slice(0, 2000));
+    return c.json(listEvents(db, u, id), 201);
+  });
+  app.post("/api/jobs/:id/follow-up-done", async (c) => {
+    const u = c.get("user").id,
+      id = c.req.param("id"),
+      b = await c.req.json().catch(() => ({}));
+    if (!jobOwned(u, id)) return c.json({ error: "Not found" }, 404);
+    const next =
+      b.next_follow_up_at === null
+        ? null
+        : isIsoDate(b.next_follow_up_at)
+          ? b.next_follow_up_at
+          : addDays(today(), DEFAULT_FOLLOW_UP_DAYS);
+    db.prepare(
+      "UPDATE jobs SET follow_up_at=?,updated_at=? WHERE id=? AND user_id=?",
+    ).run(next, now(), id, u);
+    const note = String(b.note || "").trim();
+    addEvent(
+      db,
+      u,
+      id,
+      "followed_up",
+      [
+        note,
+        next ? `Next follow-up ${humanDate(next)}` : "No further follow-up",
+      ]
+        .filter(Boolean)
+        .join(". "),
+    );
+    return c.json({ ok: true, follow_up_at: next });
   });
   app.delete("/api/jobs/:id", (c) => {
     db.prepare("DELETE FROM jobs WHERE id=? AND user_id=?").run(
@@ -1286,6 +1400,7 @@ export function createApp({
         generated_at: hydrated.generated_at,
       },
       recommendations: hydrated.recommendations,
+      follow_ups_due: followUpsDue(db, resolved.userId, today()),
     });
   });
   app.post("/api/agent/run", async (c) => {

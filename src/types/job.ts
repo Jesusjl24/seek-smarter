@@ -47,6 +47,10 @@ export interface Job {
   triage_source?: 'manual' | 'auto' | 'agent';
   search_profile_id?: string | null;
   auto_hidden_at?: string | null;
+  /** YYYY-MM-DD; set when the job first moves to Applied or later. */
+  applied_at?: string | null;
+  /** YYYY-MM-DD; when to chase this application next. */
+  follow_up_at?: string | null;
 }
 
 export interface ResumeProfile {
@@ -171,4 +175,6 @@ export interface PipelineCounts {
   applied: number;
   interview: number;
   offer: number;
+  /** Active applications whose follow-up date is today or earlier. */
+  follow_ups_due?: number;
 }

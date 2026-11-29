@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,13 +39,30 @@ const toInput = (d: Draft) => ({
 const formatSalary = (value: number | null) =>
   value == null ? "No salary floor" : `From $${Math.round(value).toLocaleString("en-AU")}`;
 
-function SearchFields({ draft, onChange, idPrefix }: { draft: Draft; onChange: (d: Draft) => void; idPrefix: string }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      <Input aria-label="Search name" id={`${idPrefix}-name`} placeholder="Name, e.g. CRM leadership" value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} />
-      <Input aria-label="Target titles" placeholder="Target titles, comma separated" value={draft.titles} onChange={(e) => onChange({ ...draft, titles: e.target.value })} />
-      <Input aria-label="Locations" placeholder="Locations, comma separated (e.g. Sydney, Remote)" value={draft.locations} onChange={(e) => onChange({ ...draft, locations: e.target.value })} />
-      <Input aria-label="Minimum salary" type="number" min={0} placeholder="Minimum salary (AUD)" value={draft.salary} onChange={(e) => onChange({ ...draft, salary: e.target.value })} />
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function SearchFields({ draft, onChange }: { draft: Draft; onChange: (d: Draft) => void }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label="Search name">
+        <Input aria-label="Search name" placeholder="e.g. CRM leadership" value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} />
+      </Field>
+      <Field label="Target titles (comma separated)">
+        <Input aria-label="Target titles" placeholder="e.g. CRM Manager, Head of CRM" value={draft.titles} onChange={(e) => onChange({ ...draft, titles: e.target.value })} />
+      </Field>
+      <Field label="Locations (comma separated)">
+        <Input aria-label="Locations" placeholder="e.g. Sydney, Remote" value={draft.locations} onChange={(e) => onChange({ ...draft, locations: e.target.value })} />
+      </Field>
+      <Field label="Minimum salary (AUD, optional)">
+        <Input aria-label="Minimum salary" type="number" min={0} placeholder="e.g. 140000" value={draft.salary} onChange={(e) => onChange({ ...draft, salary: e.target.value })} />
+      </Field>
     </div>
   );
 }
@@ -133,7 +150,7 @@ export function SavedSearchesPanel() {
         <h2 className="font-semibold">Saved searches</h2>
         <p className="text-sm text-muted-foreground">Active searches run with every briefing. Pause one to skip it without losing it.</p>
       </div>
-      <SearchFields draft={draft} onChange={setDraft} idPrefix="new-search" />
+      <SearchFields draft={draft} onChange={setDraft} />
       <Button size="sm" onClick={add} disabled={busy}>
         <Plus className="mr-1 h-4 w-4" />
         Add saved search
@@ -148,7 +165,7 @@ export function SavedSearchesPanel() {
             <li key={search.id} className="py-3">
               {editingId === search.id ? (
                 <div className="space-y-2">
-                  <SearchFields draft={editDraft} onChange={setEditDraft} idPrefix={`edit-${search.id}`} />
+                  <SearchFields draft={editDraft} onChange={setEditDraft} />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={() => save(search.id)} disabled={busy}>Save</Button>
                     <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>Cancel</Button>

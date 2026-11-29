@@ -14,3 +14,11 @@ export async function fetchArtifactsForJobs(ids:string[]){if(!ids.length)return[
 export async function saveJobArtifact(a:Omit<JobArtifact,"id"|"created_at">){if(isGuest())return guestSaveArtifact(a);return apiPost<JobArtifact>(`/api/jobs/${a.job_id}/artifacts`,a)}
 export async function generateTailoredResume(job:Job,profile:ResumeProfile,matchScore:number){if(isGuest())return guestTailorResume(job as JobWithMatch);const data=await apiPost<TailoredResume>(`/api/jobs/${job.id}/tailor-resume`,{job,profile,match_score:matchScore});await recordAgentDocument(job.id,"resume",data,"resume_tailor/1.0");return data}
 export async function generateCoverLetter(job:Job,profile:ResumeProfile,matchScore:number,tailoredHighlights?:string[]){if(isGuest())return guestCoverLetter(job as JobWithMatch);const data=await apiPost<CoverLetter>(`/api/jobs/${job.id}/cover-letter`,{job,profile,match_score:matchScore,tailored_highlights:tailoredHighlights});await recordAgentDocument(job.id,"cover_letter",data,"cover_letter/1.0");return data}
+
+export interface ApplicationEvent { id: string; event_type: "status_change" | "note" | "followed_up" | "follow_up_scheduled" | string; note: string | null; created_at: string }
+export const updateJobTracking = (id: string, patch: { applied_at?: string | null; follow_up_at?: string | null }) =>
+  apiPatch<{ id: string; applied_at: string | null; follow_up_at: string | null }>(`/api/jobs/${id}/tracking`, patch);
+export const fetchApplicationEvents = (id: string) => apiGet<ApplicationEvent[]>(`/api/jobs/${id}/events`);
+export const addApplicationNote = (id: string, note: string) => apiPost<ApplicationEvent[]>(`/api/jobs/${id}/events`, { note });
+export const markFollowUpDone = (id: string, body: { note?: string; next_follow_up_at?: string | null } = {}) =>
+  apiPost<{ ok: true; follow_up_at: string | null }>(`/api/jobs/${id}/follow-up-done`, body);
