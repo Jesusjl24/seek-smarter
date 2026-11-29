@@ -1,0 +1,47 @@
+# Status
+
+Last updated: 2026-11-29.
+
+Live app: https://seek-smarter-production.up.railway.app
+Repo: https://github.com/Jesusjl24/seek-smarter (`main`)
+
+## What works today
+
+Verified against the code on `main` (0ad036e):
+
+- Local signup/login (httpOnly session cookie) and account deletion. Data is scoped by `user_id`. A guest demo path exists in the UI and is isolated from the signed-in API.
+- Saved SEEK searches (defaults: Digital Transformation Lead, Operations Manager, CRM Manager, in Sydney / Australia, $140k floor) run through the pipeline in `server/src/lib/pipeline.ts`.
+- Firecrawl scrapes SEEK when a key is present, with retries for 429/5xx and a stagger between searches. Without a key, the scraper makes a best-effort direct request and reports likely blocking.
+- Deterministic filters drop contract/temp/casual roles and listings below the salary floor, and can drop excluded industries when those are set. Each drop is explained in plain language.
+- When a resume is on file, xAI `grok-4.3` (by default) grades each passing job, writes why-apply, risks, and a chance estimate, and records evidence and criteria. Grades use the policy thresholds (default A at 80, B at 75). Like/dislike feedback and a learned-preferences memo can adjust later scores.
+- Without a resume, the matcher records a skip and does not grade (`Upload a resume before scoring jobs` / “no resume is on file yet”).
+- A daily briefing is written to the database and shown as the app home (`/`). Each item includes grade, why-apply, and a SEEK listing link (`server/src/lib/jobUrl.ts`).
+- A run timeline (`/run`) and a per-job decision trail (`/run/jobs/:jobId`) explain scout, filter, matcher, skeptic, learner, and briefer stages.
+- Users can like or dislike jobs, restore auto-hidden low-fit jobs, delete a resume upload, and move jobs between inbox, shortlist, not-a-fit, and later stages (applied, screening, interview, offer, and related statuses).
+- Resume and cover-letter drafting exists but is off by default. When enabled, the pipeline drafts at most three A-grade packages per run and leaves them pending. It never applies.
+- Token-auth agent API can start a run, read status, the latest briefing, matches, the latest trace, preferences, and post job feedback.
+- Integrations health is exposed at `GET /api/health/integrations`.
+
+## Scheduled runs are paused
+
+`PIPELINE_CRON=off` is set on Railway. In `server/src/cron.ts` that env value always pauses the scheduler, even if Settings has saved a cron expression in the `app_settings` `pipeline_cron` key.
+
+Manual runs still work: Settings → “Run now”, signed-in `POST /api/pipeline/run`, or token-auth `POST /api/agent/run`.
+
+To resume scheduled runs:
+
+1. Set `PIPELINE_CRON` back. The Railway env was previously `0 * * * *`. The app’s effective schedule was 6am Sydney (`0 6 * * *` in `Australia/Sydney`), which is also the code default and the Settings default if no DB value is stored. If `app_settings` already has a schedule, that value is used once the env is no longer `off`.
+2. Redeploy so the new env is picked up.
+
+Do not resume until the user asks.
+
+## Current blocker
+
+No resume is uploaded, so nothing is graded or ranked. The last run on 13 November 2026 found CRM, digital, and operations roles paying up to about $203k, but it could not score them against the user’s background.
+
+## Recent releases on main
+
+- `95168d2` — explainable traces (named script and agent stages, per-job decision trails).
+- `85609ba` — contract-reason fix (drop explanations use the wording that triggered them).
+- `e078463` — learn-and-delete (delete uploads, SEEK links, like/dislike learning loop).
+- `0ad036e` — `PIPELINE_CRON=off` pauses scheduled runs regardless of the saved schedule.
