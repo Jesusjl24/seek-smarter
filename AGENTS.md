@@ -81,7 +81,7 @@ Names only — never commit or print values. See `.env.example` for comments.
 - `FIRECRAWL_API_KEY`
 - `NODE_ENV`
 
-Code default if `PIPELINE_CRON` is unset: `0 6 * * *` (6am in `PIPELINE_CRON_TZ`). `.env.example` and some older docs still show `0 * * * *`; trust `server/src/config.ts`.
+Code default if `PIPELINE_CRON` is unset: `0 6 * * *` (6am in `PIPELINE_CRON_TZ`). `.env.example`, `README.md`, and `docs/job-agent.md` match this.
 
 ## Token-auth agent API
 

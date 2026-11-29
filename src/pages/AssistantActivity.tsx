@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, FileText, HelpCircle, RefreshCw, Send } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, HelpCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -187,27 +187,6 @@ const AssistantActivity = () => {
         </ul>
       </SectionPanel>
 
-      <SectionPanel
-        testId="assistant-telegram"
-        title="Telegram activity"
-        description="Notifications relayed to your Telegram channel."
-        isEmpty={!snapshot.telegram.connected}
-        emptyMessage="Telegram is not connected, so there is no activity to show."
-        action={
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Send className="h-3.5 w-3.5" aria-hidden />
-            Not connected
-          </span>
-        }
-      >
-        <ul className="divide-y">
-          {snapshot.telegram.events.map((e) => (
-            <li key={e.id} className="py-2 text-sm">
-              {e.text}
-            </li>
-          ))}
-        </ul>
-      </SectionPanel>
     </div>
   );
 };

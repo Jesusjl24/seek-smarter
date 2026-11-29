@@ -4,10 +4,8 @@ import {
   AlertTriangle,
   ArrowRight,
   FileText,
-  MessageSquare,
   PackageCheck,
   RefreshCw,
-  Send,
   Play,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -306,29 +304,6 @@ const Today = () => {
         <Button asChild variant="link" size="sm" className="px-0"><Link to="/not-a-fit">View all not a fit</Link></Button>
       </SectionPanel>
 
-      <SectionPanel
-        testId="today-telegram"
-        title="Recent Telegram activity"
-        description="Assistant notifications sent to your Telegram channel."
-        isEmpty={!snapshot.telegram.connected}
-        emptyMessage="Telegram is not connected yet, so there is no activity to show."
-        action={
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Send className="h-3.5 w-3.5" aria-hidden />
-            Not connected
-          </span>
-        }
-      >
-        <ul className="divide-y">
-          {snapshot.telegram.events.map((e) => (
-            <li key={e.id} className="flex items-center gap-3 py-2 text-sm">
-              <MessageSquare className="h-4 w-4 text-muted-foreground" aria-hidden />
-              <span className="flex-1">{e.text}</span>
-              <span className="text-xs text-muted-foreground">{e.at}</span>
-            </li>
-          ))}
-        </ul>
-      </SectionPanel>
 
       <ReviewQueue
         queue={reviewQueue}

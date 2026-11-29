@@ -18,7 +18,7 @@ npm run build
 npm start
 ```
 
-`PIPELINE_CRON` controls scheduled runs and defaults to hourly (`0 * * * *`); set it to `off` to disable scheduling. Create and activate a saved search and save a resume profile before expecting scoring and drafts.
+`PIPELINE_CRON` controls scheduled runs and defaults to 6am daily (`0 6 * * *`) in `PIPELINE_CRON_TZ` (default `Australia/Sydney`); set it to `off` to disable scheduling. Create and activate a saved search and save a resume profile before expecting scoring and drafts.
 
 ## Agent matches poll
 

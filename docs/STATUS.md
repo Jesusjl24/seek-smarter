@@ -7,7 +7,7 @@ Repo: https://github.com/Jesusjl24/seek-smarter (`main`)
 
 ## What works today
 
-Verified against the code on `main` (0ad036e):
+Verified against the code on `main` (0ad036e), plus the branch work marked below:
 
 - Local signup/login (httpOnly session cookie) and account deletion. Data is scoped by `user_id`. A guest demo path exists in the UI and is isolated from the signed-in API.
 - Saved SEEK searches (defaults: Digital Transformation Lead, Operations Manager, CRM Manager, in Sydney / Australia, $140k floor) run through the pipeline in `server/src/lib/pipeline.ts`.
@@ -43,6 +43,17 @@ Do not resume until the user asks.
 ## Current blocker
 
 No resume is uploaded, so nothing is graded or ranked. The last run on 13 November 2026 found CRM, digital, and operations roles paying up to about $203k, but it could not score them against the user’s background.
+
+## On branch `ccr-12a9546a-jhy1y6` (not merged, not deployed)
+
+These are in the code on the branch but are **not live** on Railway until merged to `main` and redeployed:
+
+- G15 security fixes and the Career Profile save fix.
+- G12/G16 scheduler isolation and tests.
+- G17 saved-search edit and delete; G18 title exclusions.
+- G11 per-account defaults and the setup checklist.
+- G7 Applications page and follow-ups (needs migration 0006, which runs on startup).
+- G10 Telegram panels removed; G14 schedule docs corrected.
 
 ## Recent releases on main
 

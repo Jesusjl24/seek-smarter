@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 21:15 AEDT — Claude
+Removed the empty Telegram panels from Today and Assistant activity (G10) and corrected the default schedule in `.env.example`, `README.md`, `docs/job-agent.md`, and `AGENTS.md` (G14). STATUS now lists the branch work as not yet deployed. Gap: G10, G14 (done).
+Proof: npm test: 131 passed; build OK.
+
 ## 2026-11-29 21:00 AEDT — Claude
 Built application tracking (G7): applied and follow-up dates, a history of stage changes and notes, a new Applications page with due follow-ups first, a sidebar count, a briefing nudge, and `follow_ups_due` on the agent briefing. Migration 0006. Checked in a local production build with Playwright (desktop and 390px mobile, no overflow). Gap: G7 (done).
 Proof: new `server/test/applications.test.ts` (5 tests) and `src/test/applications.test.ts` (2 tests); npm test: 131 passed; build OK.
