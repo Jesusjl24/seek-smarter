@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 19:30 AEDT — Claude
+Saved searches can now be edited and deleted (API and a new `SavedSearchesPanel` in Career Profile); create and edit validate names, titles, and salary. Schedule and Run now show errors instead of failing silently. Gap: G17 (done).
+Proof: new `src/test/saved-searches.test.tsx` (4 tests) and an API test in `server/test/security.test.ts`; npm test: 116 passed; build OK.
+
 ## 2026-11-29 19:05 AEDT — Claude
 The gatekeeper now drops listings whose title matches an excluded title, with a plain-language reason in the decision trail and briefing breakdown. Gap: G18 (done); G5 still needs the user's exclusion list.
 Proof: new `server/test/filters.test.ts` (3 tests); npm test: 111 passed; build OK.

@@ -11,6 +11,7 @@ Verified against the code on `main` (0ad036e):
 
 - Local signup/login (httpOnly session cookie) and account deletion. Data is scoped by `user_id`. A guest demo path exists in the UI and is isolated from the signed-in API.
 - Saved SEEK searches (defaults: Digital Transformation Lead, Operations Manager, CRM Manager, in Sydney / Australia, $140k floor) run through the pipeline in `server/src/lib/pipeline.ts`.
+- Saved searches can be added, edited (name, titles, locations, salary floor), paused, and deleted from Career Profile (`PATCH`/`DELETE /api/search-profiles/:id`). Deleting a search keeps the jobs it found. The schedule and "Run now" buttons now show an error instead of failing silently.
 - Firecrawl scrapes SEEK when a key is present, with retries for 429/5xx and a stagger between searches. Without a key, the scraper makes a best-effort direct request and reports likely blocking.
 - Deterministic filters drop contract/temp/casual roles and listings below the salary floor, and can drop excluded titles and industries when those are set. Each drop is explained in plain language.
 - When a resume is on file, xAI `grok-4.3` (by default) grades each passing job, writes why-apply, risks, and a chance estimate, and records evidence and criteria. Grades use the policy thresholds (default A at 80, B at 75). Like/dislike feedback and a learned-preferences memo can adjust later scores.

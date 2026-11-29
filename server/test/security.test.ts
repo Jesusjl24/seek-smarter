@@ -149,3 +149,22 @@ describe("LoginLimiter", () => {
     expect(limiter.retryAfter(["k"])).toBe(0);
   });
 });
+
+describe("saved search edit and delete (G17)", () => {
+  it("updates only your own search, validates fields, and deletes it", async () => {
+    const db = openDatabase(":memory:");
+    const app = createApp({ db, config, agentToken: "agent-secret" });
+    const owner = await signup(app, "owner@example.com");
+    const other = await signup(app, "other@example.com");
+    const created = await (await app.request("/api/search-profiles", json(owner, { name: "CRM", target_titles: ["CRM Manager"], locations: ["Sydney"], salary_min: 140000 }))).json();
+    expect((await app.request(`/api/search-profiles/${created.id}`, json(other, { name: "Hijack" }, "PATCH"))).status).toBe(404);
+    expect((await app.request(`/api/search-profiles/${created.id}`, json(owner, { target_titles: [" "] }, "PATCH"))).status).toBe(400);
+    expect((await app.request(`/api/search-profiles/${created.id}`, json(owner, { salary_min: -5 }, "PATCH"))).status).toBe(400);
+    const updated = await app.request(`/api/search-profiles/${created.id}`, json(owner, { name: "CRM heads", target_titles: ["Head of CRM", "Head of CRM", "CRM Lead"], locations: ["Remote"], salary_min: null }, "PATCH"));
+    expect(updated.status).toBe(200);
+    expect(await updated.json()).toMatchObject({ name: "CRM heads", target_titles: ["Head of CRM", "CRM Lead"], locations: ["Remote"], salary_min: null, active: true });
+    expect((await app.request(`/api/search-profiles/${created.id}`, { method: "DELETE", headers: { cookie: other } })).status).toBe(404);
+    expect((await app.request(`/api/search-profiles/${created.id}`, { method: "DELETE", headers: { cookie: owner } })).status).toBe(200);
+    expect(db.prepare("SELECT count(*) c FROM search_profiles WHERE id=?").get(created.id)).toEqual({ c: 0 });
+  });
+});

@@ -696,6 +696,13 @@ export function createApp({
       : c.json({ error: "Not found" }, result.status as 404);
   });
 
+  const cleanList = (value: unknown) =>
+    Array.isArray(value)
+      ? [...new Set(value.map((v) => String(v).trim()).filter(Boolean))].slice(
+          0,
+          10,
+        )
+      : null;
   app.get("/api/search-profiles", (c) =>
     c.json(
       selectRows(
@@ -707,30 +714,84 @@ export function createApp({
   );
   app.post("/api/search-profiles", async (c) => {
     const u = c.get("user").id,
-      b = await c.req.json(),
-      row = {
-        id: uuid(),
-        user_id: u,
-        name: b.name,
-        target_titles: JSON.stringify(b.target_titles || []),
-        locations: JSON.stringify(b.locations || []),
-        salary_min: b.salary_min ?? null,
-        active: 1,
-        last_run_at: null,
-        created_at: now(),
-        updated_at: now(),
-      };
+      b = await c.req.json();
+    if (!String(b.name || "").trim())
+      return c.json({ error: "Name is required" }, 400);
+    const row = {
+      id: uuid(),
+      user_id: u,
+      name: String(b.name).trim().slice(0, 120),
+      target_titles: JSON.stringify(cleanList(b.target_titles) || []),
+      locations: JSON.stringify(cleanList(b.locations) || []),
+      salary_min: b.salary_min ?? null,
+      active: 1,
+      last_run_at: null,
+      created_at: now(),
+      updated_at: now(),
+    };
     db.prepare(
       `INSERT INTO search_profiles(${Object.keys(row)}) VALUES(${Object.keys(row).map(() => "?")})`,
     ).run(...Object.values(row));
     return c.json(decodeRow(row), 201);
   });
   app.patch("/api/search-profiles/:id", async (c) => {
-    const { active } = await c.req.json();
-    db.prepare(
-      "UPDATE search_profiles SET active=?,updated_at=? WHERE id=? AND user_id=?",
-    ).run(active ? 1 : 0, now(), c.req.param("id"), c.get("user").id);
-    return c.json({ ok: true });
+    const u = c.get("user").id,
+      id = c.req.param("id"),
+      b = await c.req.json();
+    const existing = db
+      .prepare("SELECT id FROM search_profiles WHERE id=? AND user_id=?")
+      .get(id, u);
+    if (!existing) return c.json({ error: "Not found" }, 404);
+    const sets: string[] = [],
+      args: unknown[] = [];
+    if ("active" in b) (sets.push("active=?"), args.push(b.active ? 1 : 0));
+    if ("name" in b) {
+      const name = String(b.name || "").trim();
+      if (!name) return c.json({ error: "Name is required" }, 400);
+      (sets.push("name=?"), args.push(name.slice(0, 120)));
+    }
+    if ("target_titles" in b) {
+      const titles = cleanList(b.target_titles);
+      if (!titles?.length)
+        return c.json({ error: "Add at least one target title" }, 400);
+      (sets.push("target_titles=?"), args.push(JSON.stringify(titles)));
+    }
+    if ("locations" in b) {
+      const locations = cleanList(b.locations);
+      if (!locations) return c.json({ error: "Locations must be a list" }, 400);
+      (sets.push("locations=?"), args.push(JSON.stringify(locations)));
+    }
+    if ("salary_min" in b) {
+      const salary =
+        b.salary_min === null || b.salary_min === ""
+          ? null
+          : Number(b.salary_min);
+      if (salary !== null && !(Number.isFinite(salary) && salary >= 0))
+        return c.json(
+          { error: "Minimum salary must be a positive number" },
+          400,
+        );
+      (sets.push("salary_min=?"), args.push(salary));
+    }
+    if (sets.length)
+      db.prepare(
+        `UPDATE search_profiles SET ${sets.join(",")},updated_at=? WHERE id=? AND user_id=?`,
+      ).run(...args, now(), id, u);
+    return c.json(
+      decodeRow(
+        db
+          .prepare("SELECT * FROM search_profiles WHERE id=? AND user_id=?")
+          .get(id, u),
+      ),
+    );
+  });
+  app.delete("/api/search-profiles/:id", (c) => {
+    const result = db
+      .prepare("DELETE FROM search_profiles WHERE id=? AND user_id=?")
+      .run(c.req.param("id"), c.get("user").id);
+    return result.changes
+      ? c.json({ ok: true })
+      : c.json({ error: "Not found" }, 404);
   });
   app.post("/api/pipeline/run", async (c) => {
     const b = await c.req.json().catch(() => ({}));
