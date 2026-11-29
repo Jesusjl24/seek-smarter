@@ -47,6 +47,8 @@ import { rescheduleCron, resolveSchedule } from "./cron.js";
 import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
 import { clientIpFrom, LoginLimiter } from "./lib/loginLimiter.js";
 import { getUserSettings, saveUserSettings } from "./lib/userSettings.js";
+import { extractResumeText, ResumeTextError } from "./lib/resumeText.js";
+import { structureResume } from "./lib/resumeProfile.js";
 import { buildHome } from "./lib/home.js";
 import { agentReply } from "./lib/agentChat.js";
 import { applyAction, validateAction } from "./lib/agentActions.js";
@@ -793,14 +795,38 @@ export function createApp({
     );
   });
   app.post("/api/resume/parse", async (c) => {
-    const b = await c.req.json();
-    return c.json(
-      await chatJson(config, {
-        system:
-          "Parse the resume into JSON: raw_text, skills_technical, skills_soft, years_experience, education, certifications, previous_titles, industries, summary.",
-        user: String(b.text || ""),
-      }),
-    );
+    const b = (await c.req.json().catch(() => ({}))) as {
+      file_path?: string;
+      text?: string;
+    };
+    // Prefer the uploaded file: read its real text on the server. Plain pasted text is also accepted.
+    let rawText: string;
+    try {
+      if (b.file_path) {
+        const file = resolveOwnedFile(
+          config.uploadDir,
+          c.get("user").id,
+          String(b.file_path),
+        );
+        if (!file || !fs.existsSync(file))
+          return c.json({ error: "Upload the file first" }, 404);
+        rawText = await extractResumeText(file);
+      } else {
+        rawText = String(b.text || "")
+          .trim()
+          .slice(0, 60000);
+        if (rawText.length < 40)
+          return c.json(
+            { error: "Paste at least a few lines of your resume" },
+            400,
+          );
+      }
+    } catch (error) {
+      if (error instanceof ResumeTextError)
+        return c.json({ error: error.message }, 422);
+      throw error;
+    }
+    return c.json(await structureResume(config, rawText));
   });
   app.get("/api/resume/file", (c) => {
     const p = c.req.query("path") || "",

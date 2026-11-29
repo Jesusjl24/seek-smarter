@@ -216,6 +216,8 @@ const Inbox = () => {
           agent_version?: string;
           dealbreaker_hits?: string[];
           concerns?: string[];
+          grade?: "A" | "B" | "C" | "D" | null;
+          why_apply?: string | null;
         };
         if (isGuest()) {
           data = await guestScoreJob(job, prefs) as typeof data;
@@ -315,6 +317,8 @@ const Inbox = () => {
           agent_version?: string;
           dealbreaker_hits?: string[];
           concerns?: string[];
+          grade?: "A" | "B" | "C" | "D" | null;
+          why_apply?: string | null;
         };
         if (isGuest()) {
           data = await guestScoreJob(job, prefs) as typeof data;

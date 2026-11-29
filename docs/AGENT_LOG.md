@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 23:51 AEDT — Claude
+Fixed resume upload (G25): server-side text extraction for PDF, DOCX, and TXT; AI structuring is optional, so upload works with no AI key (previously it failed outright, and with a key the AI received base64 bytes). Fixed the 5 frontend type errors and added a frontend type-check to `npm run build`. Upgraded the new `mammoth` dependency past a directory-traversal advisory; logged 13 pre-existing advisories as G26. Checked in a local production build: a PDF uploaded through the sidebar with no AI key was saved with its real text. Gap: G25 (done), G26 (open).
+Proof: new tests `server/test/resume-upload.test.ts` (real PDF and DOCX files); npm test: 227 passed; build (now with frontend type-check) OK.
+
 ## 2026-11-29 23:46 AEDT — Claude
 Fixed the small bugs from the 29 Nov call (G24): company shown as "Location", salary cut at "per", empty "Worth a look (0)", misleading "time saved", and run-on reasons. Grok's Job Library crash fix is still unpushed and was not redone. Gap: G24 (done).
 Proof: new tests `server/test/g24-bugs.test.ts`, `src/test/briefing-wording.test.ts`; npm test: 221 passed; build OK; eslint on touched files: 0 errors.

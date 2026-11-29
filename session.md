@@ -57,3 +57,9 @@ All five phases are built and pushed to branch `ccr-12a9546a-jhy1y6`. Not merged
 ### Follow-up: call bugs (2026-11-29 23:46 AEDT), done
 - G24: scraper company and salary parsing (`server/src/lib/seekEnrich.ts`), honest empty-picks text (`src/lib/briefing.ts`), hidden empty section, sentence-joined reasons (`asSentences` in `server/src/lib/pipeline.ts`).
 - Checks: npm test 221 passed; npm run build OK; eslint on touched files 0 errors.
+
+### Follow-up: resume upload (2026-11-29 23:51 AEDT), done
+- G25: `server/src/lib/resumeText.ts` (PDF, DOCX, TXT), `server/src/lib/resumeProfile.ts` (optional AI structure), `/api/resume/parse` takes `file_path`; `ResumeUpload.tsx` no longer sends base64. Build now type-checks the frontend.
+- Why it matters: G1 (no resume) was partly a code bug. Upload failed whenever the server had no AI key.
+- Checks: npm test 227 passed; npm run build OK.
+- Open: G26 dependency advisories (pre-existing).

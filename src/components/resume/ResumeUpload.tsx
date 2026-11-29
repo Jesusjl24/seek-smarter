@@ -66,22 +66,9 @@ export function ResumeUpload({ profile, onProfileUpdate }: ResumeUploadProps) {
       // Step 1: Upload file to local storage
       const { path: filePath } = await uploadResumeFile(file);
       
-      // Step 2: Convert file to base64 for AI parsing
-      const reader = new FileReader();
-      const base64 = await new Promise<string>((resolve, reject) => {
-        reader.onload = () => {
-          const result = reader.result as string;
-          resolve(result.split(",")[1]); // Remove data URL prefix
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-
-      // Step 3: Call edge function to parse resume
-      const data = await apiPost<Record<string, unknown>>("/api/resume/parse", {
-        text: base64,
-        fileName: file.name,
-        fileType: file.type,
+      // Step 2: The server reads the file's text, then structures it with AI when available.
+      const { parsed_with, ...data } = await apiPost<Omit<ResumeProfile, "id" | "updated_at"> & { parsed_with: "ai" | "text" }>("/api/resume/parse", {
+        file_path: filePath,
       });
 
       // Step 4: Save parsed profile with file URL to database
@@ -96,7 +83,10 @@ export function ResumeUpload({ profile, onProfileUpdate }: ResumeUploadProps) {
 
       toast({
         title: "Resume uploaded",
-        description: "Your resume has been parsed and saved successfully.",
+        description:
+          parsed_with === "ai"
+            ? "Your resume was read and your skills and past roles were picked out."
+            : "Your resume text was saved, so roles can now be graded against it.",
       });
     } catch (error) {
       console.error("Error uploading resume:", error);
