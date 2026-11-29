@@ -15,6 +15,7 @@ import { reviewGrade } from "./skeptic.js";
 import { finishRunTrace, finishTraceStep, loadLatestTrace, recordDecision, startRunTrace, startTraceStep, type Funnel } from "./runTrace.js";
 import { dislikedJobIds, runLearner } from "./preferences.js";
 import { seekUrl } from "./jobUrl.js";
+import { getUserSettings, toneInstruction } from "./userSettings.js";
 
 const sydneyDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
@@ -290,7 +291,7 @@ export async function runPipeline(db: Database.Database, config: Config, userId:
     if (hasAiKey(config) && rows.length) {
       try {
         const generated: any = await chatJson(config, {
-          system: "Write a concise morning job briefing in plain English. Return JSON with summary_text and market_notes. Do not invent facts. Never use raw field names such as worth_your_time, filtered_out, jobs_found, or top_matches. If skip reasons are present, include them plainly.",
+          system: `Write a concise morning job briefing in plain English. Return JSON with summary_text and market_notes. Do not invent facts. Never use raw field names such as worth_your_time, filtered_out, jobs_found, or top_matches. If skip reasons are present, include them plainly. ${toneInstruction(getUserSettings(db, userId).tone)}`,
           user: JSON.stringify({ looked_at: stats.scanned, apply_now: recommended.length, worth_a_look: worth.length, filtered_out: stats.filtered_out, filter_breakdown: filteredCounts, reasons: allReasons, top_matches: recommended.map((j) => ({ title:j.title,company:j.company,salary:j.salary_range })), listings: rows.map((j) => ({title:j.title,company:j.company,salary:j.salary_range})) }),
         });
         finalSummary = sanitizeBriefingProse(generated.summary_text || "") || finalSummary;

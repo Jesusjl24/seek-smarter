@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 22:51 AEDT — Claude
+V2 phase 1 (G19): theme engine with 5 themes, density, and assistant tone; per-user settings API and migration 0007; Personalization Studio in Career Profile; tone reaches the briefing prompt. Every theme passes WCAG 4.5:1 text contrast in tests. Checked in a local production build across all themes, compact density, reload persistence, and 390px mobile. Gap: G19 (done). Next: phase 2 (G20).
+Proof: new tests `src/test/themes.test.ts`, `src/test/personalization.test.tsx`, `server/test/user-settings.test.ts`; npm test: 159 passed; build OK; eslint on touched files: 0 errors, 0 warnings.
+
 ## 2026-11-29 20:43 AEDT — Claude
 Wrote the v2 proposal (`docs/proposals/2026-11-29-v2-career-partner.md`) from the user's answers: a personal career partner with an onboarding interview, a daily plan, a progress story, a market view from SEEK data, per-role pages, and a user-chosen drafting setting, preceded by a stabilisation phase. Proposal only; nothing built. Gap: none (proposal).
 Proof: docs-only commit on branch `ccr-12a9546a-jhy1y6`; no code changed.

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AuthProvider } from "@/hooks/useAuth";
+import { UserSettingsSync } from "@/components/theme/UserSettingsSync";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { MainLayout } from "@/components/layout/MainLayout";
 import Inbox from "./pages/Inbox";
@@ -35,6 +36,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <UserSettingsSync />
             <Routes>
               <Route path="/landing" element={<Landing />} />
               <Route path="/guest" element={<GuestEntry />} />

@@ -130,5 +130,19 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading, Inter, system-ui, sans-serif);
+    letter-spacing: -0.015em;
+  }
+
+  /* Density: Tailwind sizes are in rem, so the root size scales the whole layout. */
+  html { font-size: 16px; }
+  html[data-density="compact"] { font-size: 14.5px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body { transition: background-color 0.25s ease, color 0.25s ease; }
   }
 }

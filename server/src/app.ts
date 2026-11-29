@@ -46,6 +46,7 @@ import { ensureAccountDefaults, isOwnerAccount } from "./lib/ownerDefaults.js";
 import { rescheduleCron, resolveSchedule } from "./cron.js";
 import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
 import { clientIpFrom, LoginLimiter } from "./lib/loginLimiter.js";
+import { getUserSettings, saveUserSettings } from "./lib/userSettings.js";
 import {
   addDays,
   addEvent,
@@ -1026,6 +1027,18 @@ export function createApp({
       "UPDATE jobs SET pipeline_status='inbox',triage_source='manual',auto_hidden_at=NULL,filter_reason=NULL,updated_at=? WHERE id=? AND user_id=?",
     ).run(now(), c.req.param("id"), u);
     return c.json({ ok: true });
+  });
+  app.get("/api/user-settings", (c) =>
+    c.json(getUserSettings(db, c.get("user").id)),
+  );
+  app.put("/api/user-settings", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    if (!body || typeof body !== "object")
+      return c.json({ error: "Send a JSON object" }, 400);
+    const result = saveUserSettings(db, c.get("user").id, body);
+    return result.ok
+      ? c.json(result.settings)
+      : c.json({ error: result.error }, 400);
   });
   app.get("/api/setup-status", (c) => {
     const u = c.get("user").id;
