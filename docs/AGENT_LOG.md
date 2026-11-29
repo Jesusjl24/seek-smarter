@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 20:43 AEDT — Claude
+Wrote the v2 proposal (`docs/proposals/2026-11-29-v2-career-partner.md`) from the user's answers: a personal career partner with an onboarding interview, a daily plan, a progress story, a market view from SEEK data, per-role pages, and a user-chosen drafting setting, preceded by a stabilisation phase. Proposal only; nothing built. Gap: none (proposal).
+Proof: docs-only commit on branch `ccr-12a9546a-jhy1y6`; no code changed.
+
 ## 2026-11-29 18:16 AEDT — Grok Bot
 Login rate limit hardening: the per-IP key now uses the last, proxy-added `x-forwarded-for` entry (`clientIpFrom`), so a client cannot dodge it by sending its own header, and `LoginLimiter` caps how many keys it keeps (10,000, least recently failed dropped first). Two new tests in `server/test/security.test.ts`; STATUS and GAPS updated. Gap: G15 (follow-up).
 Proof: this commit (`fix: use proxy-added client IP for login limits and cap limiter memory`); npm test: 133 passed; build OK.
