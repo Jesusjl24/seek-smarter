@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type Database from "better-sqlite3";
 import { openDatabase } from "../src/db.js";
 import { createApp } from "../src/app.js";
-import { LoginLimiter } from "../src/lib/loginLimiter.js";
+import { clientIpFrom, LoginLimiter } from "../src/lib/loginLimiter.js";
 import type { Config } from "../src/config.js";
 
 const config: Config = {
@@ -147,6 +147,30 @@ describe("LoginLimiter", () => {
     limiter.fail(["k"]);
     limiter.succeed(["k"]);
     expect(limiter.retryAfter(["k"])).toBe(0);
+  });
+});
+
+describe("login limiter hardening", () => {
+  it("caps how many keys it remembers, dropping the least recently failed", () => {
+    let t = 0;
+    const limiter = new LoginLimiter(2, 60_000, () => t, 3);
+    for (const key of ["a", "b", "c"]) limiter.fail([key]);
+    t = 1;
+    limiter.fail(["a"]); // a is now the most recent
+    limiter.fail(["d"]); // over the cap: b (least recent) is dropped
+    expect(limiter.size).toBe(3);
+    expect(limiter.retryAfter(["a"])).toBeGreaterThan(0);
+    limiter.fail(["b"]);
+    limiter.fail(["b"]);
+    expect(limiter.retryAfter(["b"])).toBeGreaterThan(0);
+    expect(limiter.size).toBe(3);
+  });
+
+  it("uses the last, proxy-added x-forwarded-for entry", () => {
+    expect(clientIpFrom("198.51.100.1, 203.0.113.9")).toBe("203.0.113.9");
+    expect(clientIpFrom(" 203.0.113.9 ")).toBe("203.0.113.9");
+    expect(clientIpFrom("")).toBe("local");
+    expect(clientIpFrom(undefined)).toBe("local");
   });
 });
 

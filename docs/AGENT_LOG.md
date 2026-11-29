@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 18:16 AEDT — Grok Bot
+Login rate limit hardening: the per-IP key now uses the last, proxy-added `x-forwarded-for` entry (`clientIpFrom`), so a client cannot dodge it by sending its own header, and `LoginLimiter` caps how many keys it keeps (10,000, least recently failed dropped first). Two new tests in `server/test/security.test.ts`; STATUS and GAPS updated. Gap: G15 (follow-up).
+Proof: this commit (`fix: use proxy-added client IP for login limits and cap limiter memory`); npm test: 133 passed; build OK.
+
 ## 2026-11-29 18:15 AEDT — Grok Bot
 Contract, temp, and casual roles are excluded by default again: `wantsPermanentOnly` now treats a missing or empty work-type list as permanent only, and keeps contracts only when the user explicitly selects a contract, temp, or casual type. Updated `server/test/accounts.test.ts`, STATUS, and GAPS (merge status). Gap: G11 (follow-up).
 Proof: this commit (`fix: keep contract and temp roles excluded unless explicitly selected`); npm test: 131 passed; build OK.

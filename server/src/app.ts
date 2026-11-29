@@ -45,7 +45,7 @@ import { getIntegrationsHealth } from "./lib/integrationsHealth.js";
 import { ensureAccountDefaults, isOwnerAccount } from "./lib/ownerDefaults.js";
 import { rescheduleCron, resolveSchedule } from "./cron.js";
 import { PIPELINE_STATUSES, pickWritable } from "./lib/safeColumns.js";
-import { LoginLimiter } from "./lib/loginLimiter.js";
+import { clientIpFrom, LoginLimiter } from "./lib/loginLimiter.js";
 import {
   addDays,
   addEvent,
@@ -176,9 +176,7 @@ export function createApp({
   const loginLimiter = new LoginLimiter(10);
   const ipLimiter = new LoginLimiter(30);
   const clientIp = (c: Context<AppEnv>) =>
-    String(c.req.header("x-forwarded-for") || "")
-      .split(",")[0]
-      .trim() || "local";
+    clientIpFrom(c.req.header("x-forwarded-for"));
 
   app.use(
     "*",

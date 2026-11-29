@@ -9,6 +9,7 @@ export class LoginLimiter {
     private readonly limit = 10,
     private readonly windowMs = 15 * 60 * 1000,
     private readonly now = () => Date.now(),
+    private readonly maxKeys = 10_000,
   ) {}
 
   private recent(key: string) {
@@ -34,11 +35,39 @@ export class LoginLimiter {
   }
 
   fail(keys: string[]) {
-    for (const key of keys)
-      this.failures.set(key, [...this.recent(key), this.now()]);
+    for (const key of keys) {
+      const list = [...this.recent(key), this.now()];
+      // Re-insert so the Map keeps keys in least-recently-failed order.
+      this.failures.delete(key);
+      this.failures.set(key, list);
+    }
+    // Cap memory: drop the least recently failed keys once the map is full.
+    while (this.failures.size > this.maxKeys) {
+      const oldest = this.failures.keys().next().value;
+      if (oldest === undefined) break;
+      this.failures.delete(oldest);
+    }
+  }
+
+  /** Number of keys currently tracked (for tests and diagnostics). */
+  get size() {
+    return this.failures.size;
   }
 
   succeed(keys: string[]) {
     for (const key of keys) this.failures.delete(key);
   }
+}
+
+/**
+ * The client IP for rate limiting. The proxy in front of the app (Railway) appends the
+ * address it saw to `x-forwarded-for`, so the last entry is the one a client cannot forge;
+ * earlier entries are whatever the client sent.
+ */
+export function clientIpFrom(forwardedFor: string | null | undefined): string {
+  const parts = String(forwardedFor || "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.at(-1) || "local";
 }
