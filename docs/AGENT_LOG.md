@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 17:50 AEDT — Claude
+Reformatted `server/src/app.ts` with Prettier so later security fixes are reviewable; no behaviour change. Gap: G15 (prep).
+Proof: server vitest: 45 passed.
+
 ## 2026-11-29 17:40 AEDT — Claude
 Audited the server and UI against G1–G14 (all still accurate) and added G15–G18 from the code: API security holes, cron error isolation, search edit/delete, and the unused title exclusions. Claimed G7, G10, G11, G12, G14, and G15–G18. Gap: G15–G18.
 Proof: docs-only commit; npm test: 94 passed; build OK.
