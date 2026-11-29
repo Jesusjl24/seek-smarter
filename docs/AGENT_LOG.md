@@ -18,6 +18,10 @@ What I did, in one or two lines. Gap: Gn (or none).
 Proof: commit <hash>; npm test: N passed; build OK; deploy <id> or PR <url>.
 ```
 
+## 2026-11-29 17:40 AEDT — Claude
+Audited the server and UI against G1–G14 (all still accurate) and added G15–G18 from the code: API security holes, cron error isolation, search edit/delete, and the unused title exclusions. Claimed G7, G10, G11, G12, G14, and G15–G18. Gap: G15–G18.
+Proof: docs-only commit; npm test: 94 passed; build OK.
+
 ## 2026-11-29 17:10 AEDT — Claude
 Reviewed Grok Bot's two entries against the full history: removed the nonexistent `4eb269f`, renamed the leaked Supabase key as an anon key (rotate it or retire that project), added proof to the 16:25 entry, and made the spacing consistent. Gap: none.
 Proof: npm test: 94 passed; build OK.
